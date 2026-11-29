@@ -1,21 +1,25 @@
 [package]
-name = "api"
+name = "{{project_name}}-api"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+name = "api"
+
 [dependencies]
 anyhow = "1.0.105"
-application = { version = "0.1.0", path = "../../packages/application" }
 axum = "0.8.9"
-domain = { version = "0.1.0", path = "../../packages/domain" }
+{{project_name}}-application = { version = "0.1.0", path = "../../packages/application" }
+{{project_name}}-domain = { version = "0.1.0", path = "../../packages/domain" }
+{{project_name}}-infrastructure = { version = "0.1.0", path = "../../packages/infrastructure" }
 dotenvy = "0.15.7"
-infrastructure = { version = "0.1.0", path = "../../packages/infrastructure" }
-sea-orm = "2.0.4"
+sea-orm = { version = "2.0.4", default-features = false }
 serde = { version = "1.0.229", features = ["derive"] }
+time = { version = "0.3.55", features = ["serde-well-known"] }
 tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread"] }
 tower-http = { version = "0.7.1", features = ["cors", "trace"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
-utoipa = { version = "6.0.0", features = ["axum_extras"] }
+utoipa = { version = "6.0.0", features = ["axum_extras", "time"] }
 utoipa-axum = "0.3.0"
 utoipa-swagger-ui = { version = "10.0.2", features = ["axum"] }

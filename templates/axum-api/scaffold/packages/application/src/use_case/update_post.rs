@@ -1,7 +1,7 @@
-use chrono::Utc;
 use domain::errors::RepositoryResult;
 use domain::models::post::Post;
 use domain::repositories::post_repository::PostRepository;
+use time::OffsetDateTime;
 
 pub struct UpdatePostInput {
     pub title: Option<String>,
@@ -17,7 +17,7 @@ pub async fn update_post(
     let updated = Post {
         title: input.title.unwrap_or(existing.title),
         body: input.body.unwrap_or(existing.body),
-        updated_at: Utc::now(),
+        updated_at: OffsetDateTime::now_utc(),
         ..existing
     };
 
@@ -27,7 +27,6 @@ pub async fn update_post(
 #[cfg(test)]
 mod tests {
     use async_trait::async_trait;
-    use chrono::DateTime;
 
     use super::*;
 
@@ -44,8 +43,8 @@ mod tests {
                 id: id.to_string(),
                 title: "Old title".to_string(),
                 body: "Old body".to_string(),
-                created_at: DateTime::UNIX_EPOCH,
-                updated_at: DateTime::UNIX_EPOCH,
+                created_at: OffsetDateTime::UNIX_EPOCH,
+                updated_at: OffsetDateTime::UNIX_EPOCH,
             })
         }
 
@@ -75,7 +74,7 @@ mod tests {
 
         assert_eq!(updated.title, "New title");
         assert_eq!(updated.body, "Old body");
-        assert_eq!(updated.created_at, DateTime::UNIX_EPOCH);
-        assert!(updated.updated_at > DateTime::UNIX_EPOCH);
+        assert_eq!(updated.created_at, OffsetDateTime::UNIX_EPOCH);
+        assert!(updated.updated_at > OffsetDateTime::UNIX_EPOCH);
     }
 }

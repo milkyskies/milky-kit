@@ -2,4 +2,4 @@
 #MISE description="Run database migrations"
 set -euo pipefail
 
-cargo run -p db -- migrate
+cargo run -p {{project_name}}-db -- migrate

@@ -55,7 +55,7 @@ cargo sqlx prepare --workspace
 ### Step 4 — Verify
 
 ```bash
-cargo check -p infrastructure
+cargo check -p <project>-infrastructure
 SQLX_OFFLINE=true cargo check --workspace
 ```
 
@@ -85,5 +85,5 @@ SQLX_OFFLINE=true cargo check --workspace
 - [ ] Migration applied
 - [ ] Offline metadata regenerated: `cargo sqlx prepare --workspace`
 - [ ] Repository trait + implementation added
-- [ ] `cargo check -p infrastructure` passes
+- [ ] `cargo check -p <project>-infrastructure` passes
 - [ ] `SQLX_OFFLINE=true cargo check --workspace` passes

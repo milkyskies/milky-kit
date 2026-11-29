@@ -29,6 +29,10 @@ Compose the set twice, once at the project's base SHA and once at the current ki
 3. Delete every path in `[variants.<axis>.<choice>] remove` after that overlay.
 4. Substitute placeholders and strip the `_` prefix, as the `new` skill does.
 
+For `module.toml` `[[files]]` entries, the template wins: a module's entry is never copied over a `dest` the template's `module.toml` also declares. An `axum-api` project whose `.mise/tasks/db/migrate` runs pnpm or bun gets the template's cargo task back.
+
+`osv-scanner.toml` combines the `security` module's file with the template's `[[IgnoredVulns]]` tables, as in the `new` skill's step 5. Never overwrite the project's file: add or remove only the tables the kit added or removed, and show the diff first.
+
 Read the base-SHA version with `git -C ~/.claude/kit archive <base> templates/<template> | tar -x -C <scratch>`, never by checking out the kit. A file in the old composed set and not in the new one is a real removal; a file in the new set and not in the old one is an addition. When the current `module.toml` has an axis the base did not (a new axis), compose the old set without it and the new set with its `default`, so a project that never chose it lands on the default.
 
 ## Build the upgrade plan

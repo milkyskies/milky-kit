@@ -1,5 +1,6 @@
 use domain::models::post::Post;
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -7,8 +8,10 @@ pub struct PostDto {
     pub id: String,
     pub title: String,
     pub body: String,
-    pub created_at: String,
-    pub updated_at: String,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: OffsetDateTime,
 }
 
 impl From<Post> for PostDto {
@@ -17,8 +20,8 @@ impl From<Post> for PostDto {
             id: post.id,
             title: post.title,
             body: post.body,
-            created_at: post.created_at.to_rfc3339(),
-            updated_at: post.updated_at.to_rfc3339(),
+            created_at: post.created_at,
+            updated_at: post.updated_at,
         }
     }
 }

@@ -2,4 +2,4 @@
 #MISE description="Show migration status"
 set -euo pipefail
 
-cargo run -p db -- status
+cargo run -p {{project_name}}-db -- status

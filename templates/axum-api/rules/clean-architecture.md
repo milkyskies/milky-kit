@@ -37,6 +37,8 @@ apps/
         └── main.rs                              migration CLI
 ```
 
+Each package is named `<project>-<directory>` (`<project>-domain`), so no local crate shadows a published one. `[lib] name` is the directory name, so code imports `domain::`. Cargo commands take the package name: `cargo test -p <project>-domain`.
+
 **Decision rule for domain service vs use case**: does it touch I/O (repo, external API, clock, randomness, logger)? Then it's a use case in `application/`, not a domain service. Pure logic → domain service. The use case orchestrates domain services + repositories + side effects; the domain service is the pure algorithm the use case calls.
 
 ## Dependency rule

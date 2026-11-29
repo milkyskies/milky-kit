@@ -2,4 +2,4 @@
 # lockfile in this directory. Every entry must carry a reason and, where the
 # suppression is meant to be temporary, an effectiveUntil date so it resurfaces.
 #
-# No suppressions are needed today. Add an [[IgnoredVulns]] table with id, effectiveUntil, and reason when one is.
+# A suppression is an [[IgnoredVulns]] table with id, effectiveUntil and reason.

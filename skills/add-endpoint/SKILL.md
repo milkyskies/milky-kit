@@ -47,7 +47,7 @@ Add paths and schemas to the OpenAPI configuration.
 ## Step 8 — Compile check
 
 ```bash
-cargo check -p api
+cargo check -p <project>-api
 ```
 
 ## Step 9 — Regenerate frontend client
@@ -80,7 +80,7 @@ pnpm typecheck
 - [ ] Handler written (no raw SQL)
 - [ ] Route registered
 - [ ] OpenAPI updated
-- [ ] `cargo check -p api` passes
+- [ ] `cargo check -p <project>-api` passes
 - [ ] Frontend client regenerated
 - [ ] Page created (if needed)
 - [ ] Final typecheck passes

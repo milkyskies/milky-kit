@@ -17,4 +17,4 @@ else
 	BASE_DIR="$(pwd)"
 fi
 
-cd "$BASE_DIR" && cargo run -p api
+cd "$BASE_DIR" && cargo run -p {{project_name}}-api

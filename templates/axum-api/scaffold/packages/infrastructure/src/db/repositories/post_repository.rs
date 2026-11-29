@@ -1,6 +1,7 @@
 use async_trait::async_trait;
 use sea_orm::ActiveValue::{NotSet, Set, Unchanged};
 use sea_orm::{ActiveModelTrait, DatabaseConnection, DbErr, EntityTrait, QueryOrder, SqlErr};
+use time::UtcOffset;
 
 use domain::errors::{RepositoryError, RepositoryResult};
 use domain::models::post::Post;
@@ -24,8 +25,8 @@ impl From<posts::Model> for Post {
             id: model.id,
             title: model.title,
             body: model.body,
-            created_at: model.created_at.to_utc(),
-            updated_at: model.updated_at.to_utc(),
+            created_at: model.created_at.to_offset(UtcOffset::UTC),
+            updated_at: model.updated_at.to_offset(UtcOffset::UTC),
         }
     }
 }
@@ -36,8 +37,8 @@ impl From<&Post> for posts::ActiveModel {
             id: Set(post.id.clone()),
             title: Set(post.title.clone()),
             body: Set(post.body.clone()),
-            created_at: Set(post.created_at.into()),
-            updated_at: Set(post.updated_at.into()),
+            created_at: Set(post.created_at),
+            updated_at: Set(post.updated_at),
         }
     }
 }

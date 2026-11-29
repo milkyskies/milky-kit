@@ -26,7 +26,7 @@ Shared library crates following clean architecture:
 Always specify the package or run from the workspace root:
 ```bash
 cargo check --workspace             # Type check everything
-cargo build --release -p api        # Release build of a specific app
+cargo build --release -p <package>  # Release build of a specific app
 ```
 
 ### Frontend commands
