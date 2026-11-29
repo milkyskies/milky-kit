@@ -7,3 +7,9 @@ const server = Bun.serve({
 })
 
 console.log(`listening on ${server.url}`)
+
+// A container's PID 1 ignores SIGTERM unless the process registers a handler. `stop()` resolves after the in-flight requests have been answered.
+process.once("SIGTERM", async () => {
+	await server.stop()
+	process.exit(0)
+})
