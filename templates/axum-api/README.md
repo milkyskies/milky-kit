@@ -95,11 +95,12 @@ After schema changes:
 ```bash
 mise run db:migrate
 sea-orm-cli generate entity \
-    --database-url "$DATABASE_URL" \
     --output-dir packages/infrastructure/src/db/entities \
     --with-serde both \
     --date-time-crate time
 ```
+
+`sea-orm-cli` reads `DATABASE_URL` from `.env`.
 
 ## The discipline
 

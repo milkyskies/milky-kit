@@ -41,11 +41,12 @@ After migrations are applied:
 
 ```bash
 sea-orm-cli generate entity \
-    --database-url "$DATABASE_URL" \
     --output-dir packages/infrastructure/src/db/entities \
     --with-serde both \
     --date-time-crate time
 ```
+
+`sea-orm-cli` reads `DATABASE_URL` from `.env`.
 
 Never edit the generated files. The generator writes `entities/mod.rs`, which is the one `mod.rs` the project keeps.
 
