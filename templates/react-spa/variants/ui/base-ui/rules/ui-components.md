@@ -2,8 +2,9 @@
 
 ## Library
 
-- **Base UI** (`@base-ui/react`) — unstyled, accessible primitives from the team behind MUI
+- **Base UI** (`@base-ui/react`): unstyled, accessible primitives from the team behind MUI
 - Headless: every part is a separate subcomponent (`Root`, `Trigger`, `Popup`, etc.) that you style yourself
+- Docs: <https://base-ui.com/llms.txt> indexes a Markdown page per component. Read the page before using a component.
 
 ## Styling approach — Tailwind v4 + theme tokens
 
@@ -39,7 +40,7 @@ import { Dialog } from "@base-ui/react/dialog";
     Open
   </Dialog.Trigger>
   <Dialog.Portal>
-    <Dialog.Backdrop className="fixed inset-0 bg-black/40" />
+    <Dialog.Backdrop className="fixed inset-0 min-h-dvh bg-black/40 supports-[-webkit-touch-callout:none]:absolute" />
     <Dialog.Popup className="fixed inset-0 m-auto p-6 rounded-lg bg-background text-foreground border border-border">
       <Dialog.Title>Title</Dialog.Title>
       <Dialog.Description className="text-muted-foreground">Description</Dialog.Description>
@@ -47,6 +48,17 @@ import { Dialog } from "@base-ui/react/dialog";
   </Dialog.Portal>
 </Dialog.Root>
 ```
+
+## Composition and state
+
+- Replace a part's element with the `render` prop: `<Menu.Trigger render={<MyButton />}>`. A custom component passed to `render` must forward `ref` and spread its props.
+- Never render a link through `Button`. Style a TanStack `<Link>` with the same classes.
+- Style state through data attributes: `data-popup-open`, `data-starting-style`, `data-ending-style`.
+- Prefer the built-in component over a hand-rolled one, including `Drawer`, `Combobox`, `Autocomplete`, `Toast`, `Field`, `Form`, `NumberField` and `OTPField`.
+
+## Portals
+
+`styles.css` isolates `#app` so portalled popups stack above the app, and positions `body` so backdrops cover the screen on iOS 26 Safari. Keep both rules.
 
 ## Wrapping
 
@@ -59,7 +71,7 @@ Wrap commonly-used compositions in `features/shared/components/` so consumers ge
 
 ## Rules
 
-- **Always import each Base UI component from its specific entry point**: `@base-ui/react/dialog`, `@base-ui/react/popover`, etc. Better tree-shaking.
+- **Always import each Base UI component from its specific entry point**: `@base-ui/react/dialog`, `@base-ui/react/popover`, etc.
 - **Always use semantic Tailwind utilities (`bg-primary`, `text-muted-foreground`)**, never raw color values like `bg-blue-500` or `bg-[#abc]`. The token system is the single source of truth for color.
 - **Never use arbitrary `var(...)` values for tokens that already have a generated utility.** If `bg-foo` doesn't exist, you missed adding the alias inside `@theme inline`.
-- Use `useRender` for headless / "render-prop" customizations rather than reaching into refs.
+- To give your own component a `render` prop, use `useRender` from `@base-ui/react/use-render` with `mergeProps`.
