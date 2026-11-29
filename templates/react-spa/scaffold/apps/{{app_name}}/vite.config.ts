@@ -14,7 +14,7 @@ export default defineConfig({
 		react(),
 	],
 	server: {
-		// Bind to 0.0.0.0 so phones, tablets and Capacitor live-reload on the same Wi-Fi can reach http://<lan-ip>:5173; the default localhost bind blocks LAN access. Safe because the API's CORS_ORIGINS still gates cross-origin reads.
+		// Bind to 0.0.0.0 so phones, tablets and Capacitor live-reload on the same Wi-Fi can reach http://<lan-ip>:5173; the default localhost bind blocks LAN access.
 		host: true,
 		proxy: {
 			"/api": {

@@ -18,8 +18,8 @@ paths:
 
 Two tools, different jobs — use both.
 
-- **`cn` (`lib/utils.ts`)** merges class strings: conditional joining (clsx) + Tailwind conflict resolution (tailwind-merge). Reach for it for ad-hoc classes and for merging an incoming `className` prop with a component's defaults.
-- **`tailwind-variants` (`tv`)** defines a component's styling as a base + named variants + `defaultVariants`. Reach for it for any reusable component with more than one style dimension (variant, size, state). It uses `tailwind-merge` under the hood and adds slots, compound variants, and responsive variants.
+- **`cn` (`lib/utils.ts`)** merges class strings: conditional joining plus Tailwind conflict resolution. Reach for it for ad-hoc classes and for merging an incoming `className` prop with a component's defaults.
+- **`tailwind-variants` (`tv`)** defines a component's styling as a base + named variants + `defaultVariants`. Reach for it for any reusable component with more than one style dimension (variant, size, state). It resolves Tailwind class conflicts itself and adds slots and compound variants.
 
 The variant definition is the unit of reuse — keep it in `features/shared/ui/<name>.ts` (your design-system primitives) and apply it to any element:
 
