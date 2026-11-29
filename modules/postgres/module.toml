@@ -6,6 +6,7 @@ dest = ".mise/tasks/db/up"
 src = "mise-tasks/db/reset"
 dest = ".mise/tasks/db/reset"
 
+# A template that declares the same dest keeps its own task.
 [[files]]
 src = "mise-tasks/db/migrate"
 dest = ".mise/tasks/db/migrate"

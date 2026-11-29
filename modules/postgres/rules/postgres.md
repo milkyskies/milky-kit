@@ -15,7 +15,7 @@ This module ships a root `docker-compose.yml` for a local Postgres and the mise 
 
 - `mise run db:up` runs `docker compose up -d --wait` and returns when the server accepts connections.
 - `mise run db:reset` deletes the volume, starts a fresh server, runs `db:migrate`, then runs `db:seed` if the project defines one.
-- `mise run db:migrate` runs the `db:migrate` script of every workspace package that has one.
+- `mise run db:migrate` applies pending migrations. A template that ships its own task keeps it (`axum-api` runs its cargo migrator). Otherwise the task runs the `db:migrate` script of every workspace package that has one.
 - The image is `pgvector/pgvector:pg18`. Postgres 18 images mount the volume at `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
 - User, password and database name all default to the project name, so the local URL is `postgres://<project>:<project>@localhost:5432/<project>`.
 - Override `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` or `POSTGRES_PORT` in a `.env` file next to `docker-compose.yml`. Change the app's `DATABASE_URL` to match.
