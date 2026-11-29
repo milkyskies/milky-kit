@@ -25,7 +25,7 @@ src/infrastructure/ai/
 - **Depend on `AiService`, never on a provider.** Business logic yields `AiService`
   and calls `complete` / `structured`. No use case imports `@effect/ai-openai-compat` or
   builds an HTTP client. Provide `AiService.layer` once at the composition root.
-- **Keys via `Config.redacted`.** The provider key is read through `Config` from the
+- **Keys via `Config.Redacted`.** The provider key is read through `Config` from the
   env var named in the preset — never `process.env` directly, never a plain string.
 - **`structured` for anything parsed.** When you need fields back, pass a `Schema` to
   `ai.structured(prompt, schema)` — the model is constrained to that shape and you

@@ -39,7 +39,7 @@ postRoutes.openapi(
 	}),
 	async (context) => {
 		const posts = await listPosts(context.var.postRepository)
-		return context.json({ posts: posts.map(toPostDto) })
+		return context.json({ posts: posts.map(toPostDto) }, 200)
 	},
 )
 
@@ -63,7 +63,7 @@ postRoutes.openapi(
 		const maybe = await getPost(context.var.postRepository, context.req.valid("param").id)
 		return Option.match(maybe, {
 			onNone: () => context.json({ error: "Post not found" }, 404),
-			onSome: (post) => context.json(toPostDto(post)),
+			onSome: (post) => context.json(toPostDto(post), 200),
 		})
 	},
 )
@@ -121,7 +121,7 @@ postRoutes.openapi(
 		)
 		return Option.match(maybe, {
 			onNone: () => context.json({ error: "Post not found" }, 404),
-			onSome: (post) => context.json(toPostDto(post)),
+			onSome: (post) => context.json(toPostDto(post), 200),
 		})
 	},
 )

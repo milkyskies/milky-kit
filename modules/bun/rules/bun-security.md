@@ -6,15 +6,21 @@ paths:
   - "bun.lockb"
 ---
 
-# Bun supply-chain security (with honest gaps)
+# Bun supply-chain security
 
-Bun's supply-chain story is weaker than pnpm's. This file documents what Bun currently offers and what it doesn't, so the decision to use Bun is made with eyes open. Runtime-neutral CI rules (OSV-Scanner, zizmor, pinned actions) live in `modules/security/rules/security.md`.
+Bun offers fewer supply-chain controls than pnpm. This file records which controls Bun has and which it lacks. Runtime-neutral CI rules (OSV-Scanner, zizmor, pinned actions) live in `modules/security/rules/security.md`.
 
 ## What Bun offers
 
+### Version cooldown
+
+The root `bunfig.toml` sets `minimumReleaseAge = 86400` (seconds) under `[install]`. Bun refuses to resolve any version published less than a day ago. The setting applies when Bun resolves a new version, not when it installs what `bun.lock` already records.
+
+**Bypassing for an urgent patch:** list the package under `minimumReleaseAgeExcludes` in a PR with a written justification. Remove the entry once the window for that version has passed.
+
 ### `trustedDependencies`
 
-Like pnpm's `onlyBuiltDependencies`. Lists packages allowed to run install scripts:
+Lists the packages allowed to run install scripts:
 
 ```json
 {
@@ -22,47 +28,46 @@ Like pnpm's `onlyBuiltDependencies`. Lists packages allowed to run install scrip
 }
 ```
 
-Adding to this list requires a PR. Same caveat as pnpm: bumping an already-trusted package inherits the allowance — review the diff.
+Without the field, Bun trusts its built-in default list, for packages from the npm registry only. Writing the field replaces the default list, and `[]` trusts nothing. Git, file and GitHub dependencies need an explicit entry. Adding to this list requires a PR. A bump of an already-trusted package inherits the allowance, so review the diff.
+
+### Security scanner
+
+`[install.security] scanner = "<package>"` in `bunfig.toml` runs a scanner package during install. A fatal finding stops the install. A warning stops the install in CI.
 
 ### Frozen lockfile
 
-`bun install --frozen-lockfile` in CI fails the build if `bun.lock` is out of sync with `package.json`. Same property as pnpm's frozen install.
+`bun install --frozen-lockfile` in CI fails the build if `bun.lock` is out of sync with `package.json`.
 
 ### Lockfile is committed
 
-`bun.lock` (text) goes in git. Since Bun 1.2 (Feb 2025), text is the default — it's PR-reviewable, GitHub renders the diff, and merge conflicts can actually be resolved by humans. Legacy projects may still have `bun.lockb` (binary); migrate via `bun install --save-text-lockfile --frozen-lockfile --lockfile-only` and delete `bun.lockb`. If both files exist, Bun ignores `bun.lockb`.
+`bun.lock` (text) goes in git. Text is the default since Bun 1.2, so a PR shows the diff and a human can resolve a merge conflict. A legacy project with `bun.lockb` (binary) migrates with `bun install --save-text-lockfile --frozen-lockfile --lockfile-only` and deletes `bun.lockb`.
 
 ## What Bun does NOT offer (gaps)
 
-These are real gaps as of Bun 1.x. Mitigations require external tooling or accepting risk.
-
-### No version cooldown
-
-Bun has no equivalent of pnpm's `minimum-release-age`. A compromised package version is installable the moment it's published.
-
-**Mitigation:** rely on `@aikidosec/safe-chain` (works with Bun via PATH shims) to block known-malicious releases, and on OSV-Scanner for after-the-fact detection. Accept that the "first 24h" window pnpm closes is open here.
-
 ### No trust policy
 
-No equivalent of pnpm's `no-downgrade` trust policy. If a package switches from provenance-signed to unsigned, Bun installs it silently.
+Bun has no equivalent of pnpm's `trustPolicy: no-downgrade`. A package that switches from provenance-signed to unsigned installs silently.
 
-**Mitigation:** none built in. Manual diff review on lockfile changes.
+**Mitigation:** manual diff review on lockfile changes.
 
 ### No `blockExoticSubdeps`
 
-A transitive dep can resolve from a git URL or local tarball if a direct dep declares it that way. pnpm blocks this; Bun does not.
+A transitive dependency can resolve from a git URL or tarball if a direct dependency declares it that way. pnpm blocks this. Bun does not.
 
-**Mitigation:** audit `bun.lock` periodically for non-registry sources — the text form is directly reviewable.
+**Mitigation:** audit `bun.lock` for non-registry sources.
 
-### Weaker overrides
+### Narrower overrides
 
-`overrides` exist in Bun but with less stable resolution semantics than pnpm. Test thoroughly when pinning a transitive dep.
+Root `overrides` (or `resolutions`) pins a transitive dependency. Bun supports one level of nesting and version-scoped keys, and does not support pnpm's `"-"` removal form.
+
+## safe-chain
+
+CI installs a pinned, checksum-verified safe-chain release before `bun install`, and sets `SAFE_CHAIN_MINIMUM_PACKAGE_AGE_HOURS: "24"` to match the Bun cooldown. A package already in Bun's cache bypasses the safe-chain proxy.
 
 ## When to use Bun anyway
 
 - Single-app projects where you accept the gaps.
-- Bun-runtime backends (the runtime wins more than the supply-chain story loses).
+- Bun-runtime backends.
 - Personal scripts (`templates/bun-scripts`).
-- Anywhere pnpm's workspace overhead isn't worth it.
 
-For multi-app monorepos with anything serious in production, prefer `modules/pnpm`. The supply-chain controls there are mature; Bun's story is improving but not equivalent yet.
+For multi-app monorepos with anything serious in production, prefer `modules/pnpm`. pnpm has the trust policy and the exotic-dependency block.

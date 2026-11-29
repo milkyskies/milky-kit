@@ -1,7 +1,1 @@
-# Template-level mise tasks. The template scaffold itself ships
-# scripts in package.json; these mise tasks wrap docker-compose and
-# common dev loops at the project root.
-
-[[files]]
-src = "../scaffold/docker-compose.yml"
-dest = "docker-compose.yml"
+# The local Postgres `docker-compose.yml` and the db mise tasks come from `modules/postgres`, which this template selects by default.

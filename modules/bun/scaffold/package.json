@@ -1,0 +1,5 @@
+{
+	"name": "{{project_name}}",
+	"private": true,
+	"workspaces": ["apps/*", "packages/*"]
+}

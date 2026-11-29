@@ -22,8 +22,9 @@ Drizzle ships Effect-native drivers under `drizzle-orm/effect-*`. Each one wraps
 | SQLite on Node | `@effect/sql-sqlite-node` | `drizzle-orm/effect-sqlite-node` |
 | libSQL / Turso | `@effect/sql-libsql` | `drizzle-orm/effect-libsql` |
 
-- Pin `drizzle-orm` and `drizzle-kit` to the same exact version. Use `1.0.0-rc.5-5935859`, not the `rc` tag: `1.0.0-rc.4` calls `Schema.TaggedErrorClass`, which does not exist in `effect@4.0.4`, so the driver crashes when the module loads.
-- `@effect/sql-d1` has no transactions. `SqlClient.withTransaction` and `db.transaction` do not work on D1. Use `D1Client.batch([...statements])` for a fixed group of statements that must commit together, and design repositories without multi-step read-modify-write flows.
+- Pin `drizzle-orm` and `drizzle-kit` to the same exact version, `1.0.0-rc.6`. The `latest` tag is still 0.45, which ships no Effect driver. Install with `pnpm add drizzle-orm@rc` and `pnpm add -D drizzle-kit@rc`, then check that both resolved to one version.
+- `drizzle-orm/effect-postgres` throws when it reads some column types: `vector`, `halfvec`, `sparsevec`, `geometry(point)`, `macaddr`, `enum[]` and `timestamp with time zone` in string mode. Declare timestamps with `mode: "date"`.
+- `@effect/sql-d1` has no transactions. `SqlClient.withTransaction` and `db.transaction` do not work on D1. Take the service with `yield* D1Client.D1Client` and call its `batch([...statements])` for a fixed group of statements that must commit together, and design repositories without multi-step read-modify-write flows.
 - The Effect SQL clients (`@effect/sql-pg` and the others) speak the database protocol themselves. Do not also install `pg` or `postgres` for runtime queries.
 
 ## Where things live
@@ -101,6 +102,8 @@ src/                                  (or apps/<app>/src/)
 ## Migrations
 
 - Migrations stay on `drizzle-kit` (CLI, runtime-agnostic). Only the query runtime changes. Migration files live in `drizzle/migrations/`.
+- `drizzle-kit generate` refuses a snapshot written by an older release candidate. Run `drizzle-kit up` once and commit the rewritten `snapshot.json` files.
+- Two branches that each add a migration are checked with `drizzle-kit check`.
 - drizzle-kit 1.0 writes one folder per migration (`drizzle/migrations/<timestamp>_<name>/migration.sql` plus `snapshot.json`), not flat `.sql` files. Tools that expect flat files need a pattern. Wrangler needs `"migrations_pattern": "drizzle/migrations/*/migration.sql"` next to `migrations_dir`.
 - Apply Postgres migrations at deploy time with `drizzle-orm/effect-postgres/migrator`'s `migrate(db, { migrationsFolder })`, run from a small `scripts/migrate.ts` through the platform runtime. It needs only runtime dependencies, so the production image does not need `drizzle-kit`.
 

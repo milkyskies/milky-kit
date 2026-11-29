@@ -11,7 +11,7 @@ updates:
     labels:
       - "dependencies"
     cooldown:
-      # Mirrors .npmrc minimum-release-age (24h) where applicable. Dependabot
+      # Mirrors the package manager's 24h release-age cooldown where applicable. Dependabot
       # won't propose versions inside the cooldown window so it never suggests
       # something the lockfile would refuse to install.
       # zizmor flags <7d as `dependabot-cooldown`; intentional mismatch

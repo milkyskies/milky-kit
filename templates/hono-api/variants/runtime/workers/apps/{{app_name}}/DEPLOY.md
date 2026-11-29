@@ -27,12 +27,12 @@ See [`SETUP-AUTH.md`](./SETUP-AUTH.md). Create Firebase project, enable a sign-i
 
 Two places, two formats:
 
-| File | Read by | Format | Committed? |
-|---|---|---|---|
-| `wrangler.jsonc` `vars` | wrangler at deploy time (prod default) | JSONC | ✓ — public values only |
-| `.dev.vars` | `wrangler dev` (local override) | dotenv-style with optional quotes | ✗ (gitignored) |
-| `.env` | `drizzle-kit` (migrations from your laptop) | dotenv-style, no quotes | ✗ (gitignored) |
-| Cloudflare secrets | wrangler at deploy time, encrypted on CF | `wrangler secret put NAME` | n/a — server-side only |
+| File                    | Read by                                     | Format                            | Committed?             |
+| ----------------------- | ------------------------------------------- | --------------------------------- | ---------------------- |
+| `wrangler.jsonc` `vars` | wrangler at deploy time (prod default)      | JSONC                             | ✓ — public values only |
+| `.dev.vars`             | `wrangler dev` (local override)             | dotenv-style with optional quotes | ✗ (gitignored)         |
+| `.env`                  | `drizzle-kit` (migrations from your laptop) | dotenv-style, no quotes           | ✗ (gitignored)         |
+| Cloudflare secrets      | wrangler at deploy time, encrypted on CF    | `wrangler secret put NAME`        | n/a — server-side only |
 
 **Public vs secret rule of thumb:**
 
@@ -65,10 +65,8 @@ By default the Worker is at `<name>.<account>.workers.dev`. To attach your own d
 
 ```jsonc
 {
-  // ... existing config
-  "routes": [
-    { "pattern": "api.your-app.com/*", "zone_name": "your-app.com" }
-  ]
+	// ... existing config
+	"routes": [{ "pattern": "api.your-app.com/*", "zone_name": "your-app.com" }]
 }
 ```
 
@@ -103,11 +101,11 @@ CI runs `pnpm install --frozen-lockfile` + lint + typecheck + (separately) OSV-S
 
 ## Troubleshooting
 
-| Symptom | Likely cause |
-|---|---|
-| `Unauthorized` from `wrangler whoami` | Run `wrangler login` again |
-| `binding DB / HYPERDRIVE not found at runtime` | `wrangler.jsonc` placeholder id wasn't replaced |
-| `DATABASE_URL is not defined` (drizzle-kit migrate) | `.env` not created — `cp .env.example .env` |
-| 401 from API on a route that should be public | A middleware was applied to `*` instead of a path-prefixed match |
-| CORS preflight fails | Check `CORS_ORIGINS` includes the exact origin (scheme + port) the browser sends |
-| Hyperdrive cold-start slow | First request after long idle reconnects the pool — subsequent requests are fast |
+| Symptom                                             | Likely cause                                                                     |
+| --------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `Unauthorized` from `wrangler whoami`               | Run `wrangler login` again                                                       |
+| `binding DB / HYPERDRIVE not found at runtime`      | `wrangler.jsonc` placeholder id wasn't replaced                                  |
+| `DATABASE_URL is not defined` (drizzle-kit migrate) | `.env` not created — `cp .env.example .env`                                      |
+| 401 from API on a route that should be public       | A middleware was applied to `*` instead of a path-prefixed match                 |
+| CORS preflight fails                                | Check `CORS_ORIGINS` includes the exact origin (scheme + port) the browser sends |
+| Hyperdrive cold-start slow                          | First request after long idle reconnects the pool — subsequent requests are fast |

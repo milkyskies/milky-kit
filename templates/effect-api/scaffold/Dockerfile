@@ -2,12 +2,12 @@
 # Bun is the runtime; pnpm resolves the workspace install. Migrations run on start
 # via drizzle-orm's effect-postgres migrator, so the image needs neither
 # Node nor drizzle-kit — see apps/{{app_name}}/scripts/migrate.ts.
-FROM oven/bun:1.2.10
+FROM oven/bun:1.4.5
 
 WORKDIR /app
 
 # Keep this pnpm version in sync with the root package.json `packageManager`.
-RUN bun install -g pnpm@11.18.0
+RUN bun install -g pnpm@12.23.0
 
 # Install production deps first, keyed only on the manifests, for layer caching.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./

@@ -28,7 +28,7 @@ database/user/password; Dokploy shows an **internal connection string** like
    DATABASE_URL=postgresql://<user>:<pass>@<pg-service>:5432/<db>
    PORT=3000
    LOG_FORMAT=json
-   LOG_LEVEL=info
+   LOG_LEVEL=Info
    ```
    (Add any provider keys your app reads, e.g. an AI provider key, as secrets.)
 4. Point Dokploy's proxy at container port **3000**. Attach a public domain only

@@ -5,7 +5,7 @@ Hono + Cloudflare Workers + Neon (Postgres) + Drizzle.
 ## First-time setup
 
 ```bash
-cd apps/api
+cd apps/{{app_name}}
 pnpm install
 
 # 1. Create a Neon project at https://console.neon.tech and copy its connection string.
@@ -31,13 +31,13 @@ pnpm dev
 
 ## Common tasks
 
-| Task | Command |
-|---|---|
-| Start dev server | `pnpm dev` (or `mise run dev:api` from repo root) |
-| Regenerate migration from schema | `pnpm db:generate` |
-| Apply migrations | `pnpm db:migrate` |
-| Regenerate Cloudflare binding types | `pnpm cf-typegen` |
-| Deploy to Cloudflare | `pnpm deploy` |
+| Task                                | Command                                           |
+| ----------------------------------- | ------------------------------------------------- |
+| Start dev server                    | `pnpm dev` (or `mise run dev:api` from repo root) |
+| Regenerate migration from schema    | `pnpm db:generate`                                |
+| Apply migrations                    | `pnpm db:migrate`                                 |
+| Regenerate Cloudflare binding types | `pnpm cf-typegen`                                 |
+| Deploy to Cloudflare                | `pnpm deploy`                                     |
 
 ## Layer layout
 

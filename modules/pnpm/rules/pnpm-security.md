@@ -1,7 +1,7 @@
 ---
 paths:
   - "package.json"
-  - ".npmrc"
+  - "pnpm-workspace.yaml"
   - "pnpm-lock.yaml"
 ---
 
@@ -13,40 +13,39 @@ Compromised npm packages are a recurring threat. The pattern is consistent: an a
 
 This module ships layered controls so each stage of the attack is blocked by at least one mechanism.
 
+## Where these settings live
+
+**Every pnpm setting below lives in `pnpm-workspace.yaml`, at the top level.** Since pnpm 11, a project `.npmrc` supplies only registry, credential and network keys, and the `pnpm` key in `package.json` is not read. A setting left in either old place does nothing while the install still succeeds.
+
+Check with `pnpm config get <setting>`. `undefined` means the setting is not applied from the project.
+
 ## 1-day version cooldown
 
-`.npmrc` sets `minimum-release-age=1440` (24h). pnpm refuses to install any package version published less than a day ago. Compromised versions are typically detected within hours; the cooldown ensures we never install one.
+`minimumReleaseAge: 1440` (minutes). pnpm refuses to install any package version published less than a day ago. Compromised versions are typically detected within hours.
 
-`.ncurc.json` mirrors this for `npm-check-updates`. `.github/dependabot.yml` mirrors it via `cooldown: { default-days: 1 }`.
+`.ncurc.json` mirrors the window for `npm-check-updates`. `.github/dependabot.yml` mirrors it with `cooldown: { default-days: 1 }`.
 
-**Bypassing for an urgent patch** (e.g. a CVE that just dropped): add the package to `minimum-release-age-exclude[]` in `.npmrc` in a PR with a written justification. Remove the entry once the cooldown for that version has passed naturally. Excluded packages still go through safe-chain + OSV-Scanner.
+**Bypassing for an urgent patch** (e.g. a CVE that just dropped): list the package under `minimumReleaseAgeExclude` in a PR with a written justification. Remove the entry once the window for that version has passed. Excluded packages still go through safe-chain and OSV-Scanner.
 
 ## Aikido safe-chain
 
-CI runs `pnpm dlx @aikidosec/safe-chain@<pinned> setup-ci` **before** `pnpm install`. Installs PATH shims that wrap pnpm/npm/yarn/npx and check every package against Aikido's feed of known-malicious releases.
+CI downloads a pinned release of the safe-chain installer, checks its SHA-256, and runs it with `--ci` **before** `pnpm install`. The installed PATH shims check every package against Aikido's feed of known-malicious releases. Bump the version and the checksum together.
 
-**Local dev** (one-time per machine, not auto-set-up):
+safe-chain applies its own minimum package age, 48 hours by default. CI sets `SAFE_CHAIN_MINIMUM_PACKAGE_AGE_HOURS: "24"` so safe-chain accepts the same versions pnpm accepts.
 
-```bash
-npm i -g @aikidosec/safe-chain
-safe-chain setup
-```
-
-## Where these settings live
-
-**All pnpm settings below live in `pnpm-workspace.yaml`, at the top level.** pnpm 11 stopped reading the `pnpm` key in `package.json` and reports it only as a warning during install, so settings left in the old place are silently ignored while everything appears to work. Assume misplacement, not error, is how this breaks.
-
-Check with `pnpm config get <setting>` when in doubt. A `[WARN] The "pnpm" field in package.json is no longer read by pnpm` line during install means protection is off.
+**Local dev** (one-time per machine, not set up automatically): follow the install instructions in the safe-chain README.
 
 ## Install-script allowlist
 
-`pnpm-workspace.yaml` declares `allowBuilds`, a map of package name to `true` or `false`. pnpm disables `preinstall`/`install`/`postinstall` scripts by default; only packages set to `true` can run them. pnpm 11 ignores the older `onlyBuiltDependencies` list. Adding a new package to the map requires a PR.
+`pnpm-workspace.yaml` declares `allowBuilds`, a map of package name to `true` or `false`. pnpm disables `preinstall`/`install`/`postinstall` scripts by default; only packages set to `true` can run them. An install fails when a dependency has a build script the map does not mention. Adding a new package to the map requires a PR.
 
 The risky moment is bumping an already-allowlisted package — a compromised version inherits the allowance. The cooldown + safe-chain mitigate that.
 
+A dependency that ships AI agent skills waits for approval as well. `permissions.<package>.skills` allows or denies them. The scaffold denies drizzle-kit's.
+
 ## Pinned package manager
 
-`packageManager: "pnpm@<version>"` + `engines.node` + `engine-strict=true` in `.npmrc`. Corepack rejects other package managers; install fails on a mismatched Node version. CI uses the exact pnpm version from `package.json`.
+`package.json` carries `packageManager: "pnpm@<version>"` and `engines.node`, and `pnpm-workspace.yaml` sets `engineStrict: true`. pnpm downloads and runs the pinned version itself, so Corepack is not needed. Install fails on a Node version outside `engines.node`. CI uses the exact pnpm version from `package.json`.
 
 ## Lockfile + frozen install
 
@@ -83,7 +82,7 @@ OSV-Scanner CI surfaces these advisories — when a new advisory lands, add the 
 
 ## Cooldown / zizmor mismatch (intentional)
 
-zizmor's `dependabot-cooldown` rule wants ≥7 days. Our `.npmrc` mirrors a 1-day window (24h) — the cooldown window is a tradeoff between catching bad releases and not blocking urgent fixes. Suppress with an inline ignore so zizmor stays useful for the rules that matter:
+zizmor's `dependabot-cooldown` rule wants ≥7 days. Our cooldown is 1 day — the window is a tradeoff between catching bad releases and not blocking urgent fixes. Suppress with an inline ignore so zizmor stays useful for the rules that matter:
 
 ```yaml
 default-days: 1 # zizmor: ignore[dependabot-cooldown]
@@ -91,6 +90,6 @@ default-days: 1 # zizmor: ignore[dependabot-cooldown]
 
 ## When you bump dependencies
 
-- Use Dependabot PRs (auto-respects cooldown). For urgent off-cycle bumps, add the package to `.npmrc`'s `minimum-release-age-exclude` with a justification, then remove once the cooldown passes.
+- Use Dependabot PRs (auto-respects cooldown). For urgent off-cycle bumps, list the package under `minimumReleaseAgeExclude` with a justification, then remove once the cooldown passes.
 - Never `pnpm update` blindly without reviewing the diff — that bypasses cooldown awareness for direct deps you're choosing to bump.
 - After bumping, commit the updated `pnpm-lock.yaml`. CI's `--frozen-lockfile` will fail otherwise.

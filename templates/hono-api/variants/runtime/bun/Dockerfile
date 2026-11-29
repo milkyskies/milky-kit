@@ -1,10 +1,10 @@
 # Production image for apps/{{app_name}}. Bun is the runtime and runs the TypeScript source directly; pnpm resolves the workspace install.
-FROM oven/bun:1.3.14
+FROM oven/bun:1.4.5
 
 WORKDIR /app
 
 # Keep this pnpm version in sync with the root package.json `packageManager`.
-RUN bun install -g pnpm@11.18.0
+RUN bun install -g pnpm@12.23.0
 
 # Install production deps first, keyed only on the manifests, for layer caching.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
