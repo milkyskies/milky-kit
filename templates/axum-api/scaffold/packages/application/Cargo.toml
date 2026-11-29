@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-domain = { path = "../domain" }
-anyhow = "1"
-thiserror = "2"
+chrono = "0.4.45"
+domain = { version = "0.1.0", path = "../domain" }
+uuid = { version = "1.29.3", features = ["v4"] }
+
+[dev-dependencies]
+async-trait = "0.1.92"
+tokio = { version = "1.54.1", features = ["macros", "rt"] }

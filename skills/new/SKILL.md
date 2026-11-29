@@ -55,8 +55,9 @@ User says any of: "scaffold a new project", "set up an Effect API", "new milky-k
 
 5. **Apply composable module scaffolds.** For each chosen module in `~/.claude/kit/modules/<name>/scaffold/`, copy files into the project root (or wherever the module's `module.toml` says). Same merge rules: JSON merge, others overwrite.
 
-5a. **Prune `dependabot.yml` ecosystem blocks** based on what the project actually uses. The security module's `.github/dependabot.yml` ships `github-actions`, `npm`, and `cargo` blocks; strip the ones that don't apply:
-   - No `package.json` anywhere in the scaffolded project (Rust-only `axum-api` without a web app) → remove the `npm` block.
+5a. **Prune `dependabot.yml` ecosystem blocks** based on what the project actually uses. The security module's `.github/dependabot.yml` ships `github-actions`, `npm`, `bun`, and `cargo` blocks; strip the ones that don't apply:
+   - No `package.json` anywhere in the scaffolded project (Rust-only `axum-api` without a web app) → remove the `npm` and `bun` blocks.
+   - The project uses `bun` → remove the `npm` block. The project uses `pnpm` → remove the `bun` block.
    - No `Cargo.toml` anywhere → remove the `cargo` block.
    - `github-actions` block always stays.
 

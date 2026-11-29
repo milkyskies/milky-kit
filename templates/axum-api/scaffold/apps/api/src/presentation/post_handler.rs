@@ -1,28 +1,14 @@
+use application::use_case::create_post::{self, CreatePostInput};
+use application::use_case::update_post::{self, UpdatePostInput};
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::response::IntoResponse;
-use axum::Json;
-use chrono::Utc;
-use domain::models::post::Post;
 use domain::repositories::post_repository::PostRepository;
 use infrastructure::db::repositories::post_repository::SeaPostRepository;
-use sea_orm::DbErr;
 
 use super::dto::{CreatePostRequest, PostDto, PostListResponse, UpdatePostRequest};
+use super::error::AppError;
 use crate::AppState;
-
-fn map_db_error(err: DbErr) -> (StatusCode, String) {
-    match &err {
-        DbErr::RecordNotFound(msg) => (StatusCode::NOT_FOUND, msg.clone()),
-        _ => {
-            tracing::error!("Database error: {err}");
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "Internal server error".to_string(),
-            )
-        }
-    }
-}
 
 #[utoipa::path(
     get,
@@ -31,18 +17,13 @@ fn map_db_error(err: DbErr) -> (StatusCode, String) {
         (status = 200, description = "List all posts", body = PostListResponse)
     )
 )]
-pub async fn list_posts(State(state): State<AppState>) -> impl IntoResponse {
-    let repo = SeaPostRepository::new(state.db.clone());
+pub async fn list_posts(State(state): State<AppState>) -> Result<Json<PostListResponse>, AppError> {
+    let repository = SeaPostRepository::new(state.db);
+    let posts = repository.find_all().await?;
 
-    match repo.find_all().await {
-        Ok(posts) => {
-            let response = PostListResponse {
-                posts: posts.into_iter().map(PostDto::from).collect(),
-            };
-            Ok(Json(response))
-        }
-        Err(err) => Err(map_db_error(err)),
-    }
+    Ok(Json(PostListResponse {
+        posts: posts.into_iter().map(PostDto::from).collect(),
+    }))
 }
 
 #[utoipa::path(
@@ -59,14 +40,11 @@ pub async fn list_posts(State(state): State<AppState>) -> impl IntoResponse {
 pub async fn get_post(
     State(state): State<AppState>,
     Path(id): Path<String>,
-) -> impl IntoResponse {
-    let repo = SeaPostRepository::new(state.db.clone());
+) -> Result<Json<PostDto>, AppError> {
+    let repository = SeaPostRepository::new(state.db);
+    let post = repository.find_by_id(&id).await?;
 
-    match repo.find_by_id(&id).await {
-        Ok(Some(post)) => Ok(Json(PostDto::from(post))),
-        Ok(None) => Err((StatusCode::NOT_FOUND, format!("Post not found: {id}"))),
-        Err(err) => Err(map_db_error(err)),
-    }
+    Ok(Json(post.into()))
 }
 
 #[utoipa::path(
@@ -80,22 +58,15 @@ pub async fn get_post(
 pub async fn create_post(
     State(state): State<AppState>,
     Json(payload): Json<CreatePostRequest>,
-) -> impl IntoResponse {
-    let repo = SeaPostRepository::new(state.db.clone());
-
-    let now = Utc::now();
-    let post = Post {
-        id: uuid::Uuid::new_v4().to_string(),
+) -> Result<(StatusCode, Json<PostDto>), AppError> {
+    let repository = SeaPostRepository::new(state.db);
+    let input = CreatePostInput {
         title: payload.title,
         body: payload.body,
-        created_at: now,
-        updated_at: now,
     };
+    let post = create_post::create_post(&repository, input).await?;
 
-    match repo.create(&post).await {
-        Ok(created) => Ok((StatusCode::CREATED, Json(PostDto::from(created)))),
-        Err(err) => Err(map_db_error(err)),
-    }
+    Ok((StatusCode::CREATED, Json(post.into())))
 }
 
 #[utoipa::path(
@@ -114,27 +85,15 @@ pub async fn update_post(
     State(state): State<AppState>,
     Path(id): Path<String>,
     Json(payload): Json<UpdatePostRequest>,
-) -> impl IntoResponse {
-    let repo = SeaPostRepository::new(state.db.clone());
-
-    let existing = match repo.find_by_id(&id).await {
-        Ok(Some(post)) => post,
-        Ok(None) => return Err((StatusCode::NOT_FOUND, format!("Post not found: {id}"))),
-        Err(err) => return Err(map_db_error(err)),
+) -> Result<Json<PostDto>, AppError> {
+    let repository = SeaPostRepository::new(state.db);
+    let input = UpdatePostInput {
+        title: payload.title,
+        body: payload.body,
     };
+    let post = update_post::update_post(&repository, &id, input).await?;
 
-    let updated = Post {
-        id: existing.id,
-        title: payload.title.unwrap_or(existing.title),
-        body: payload.body.unwrap_or(existing.body),
-        created_at: existing.created_at,
-        updated_at: Utc::now(),
-    };
-
-    match repo.update(&updated).await {
-        Ok(post) => Ok(Json(PostDto::from(post))),
-        Err(err) => Err(map_db_error(err)),
-    }
+    Ok(Json(post.into()))
 }
 
 #[utoipa::path(
@@ -151,11 +110,9 @@ pub async fn update_post(
 pub async fn delete_post(
     State(state): State<AppState>,
     Path(id): Path<String>,
-) -> impl IntoResponse {
-    let repo = SeaPostRepository::new(state.db.clone());
+) -> Result<StatusCode, AppError> {
+    let repository = SeaPostRepository::new(state.db);
+    repository.delete(&id).await?;
 
-    match repo.delete(&id).await {
-        Ok(()) => Ok(StatusCode::NO_CONTENT),
-        Err(err) => Err(map_db_error(err)),
-    }
+    Ok(StatusCode::NO_CONTENT)
 }

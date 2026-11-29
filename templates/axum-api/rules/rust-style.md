@@ -7,7 +7,7 @@ paths:
 # Rust Style & Conventions
 
 ## Module layout
-- **No `mod.rs`** — use modern module layout (paired `.rs` file next to directory)
+- **No `mod.rs`** — use modern module layout (paired `.rs` file next to directory). Generated code is exempt: `sea-orm-cli` writes `entities/mod.rs`.
 
 ## Naming
 - Types: `PascalCase`

@@ -10,7 +10,7 @@ Rules that apply regardless of language or package manager. Package-manager-spec
 
 ## OSV-Scanner
 
-`.github/workflows/security.yml` runs OSV-Scanner against committed lockfiles on every push, PR, and weekly cron. Catches vulnerabilities disclosed **after** a dependency was installed (cooldown alone does not help with those). Auto-detects `pnpm-lock.yaml`, `package-lock.json`, `bun.lock`, `bun.lockb`, `Cargo.lock`, `go.sum`, `requirements.txt`, etc.
+`.github/workflows/security.yml` runs OSV-Scanner against committed lockfiles on every push, PR, and weekly cron. Catches vulnerabilities disclosed **after** a dependency was installed (cooldown alone does not help with those). Auto-detects `pnpm-lock.yaml`, `package-lock.json`, `bun.lock`, `Cargo.lock`, `go.mod`, `requirements.txt`, etc.
 
 ## zizmor
 
@@ -18,13 +18,14 @@ Same workflow runs zizmor for static analysis of GitHub Actions misconfiguration
 
 ## Dependabot
 
-`.github/dependabot.yml` ships alongside this module. Covers three ecosystems at once:
+`.github/dependabot.yml` ships alongside this module. Covers these ecosystems:
 
 - `github-actions` at `/` — keeps workflow `uses:` SHAs current (the trailing-comment style above is what Dependabot updates).
-- `npm` at `/`, `/apps/*`, `/packages/*` — covers root + monorepo workspace packages. Works for both pnpm and bun lockfiles.
+- `npm` at `/`, `/apps/*`, `/packages/*` — covers root + monorepo workspace packages with npm or pnpm lockfiles.
+- `bun` at `/` — covers `bun.lock` projects.
 - `cargo` at `/`, `/crates/*` — covers single-crate + workspace Rust projects.
 
-The `new` and `retrofit` skills prune the npm or cargo block when the project doesn't use that ecosystem (e.g. an axum-api project gets cargo + github-actions only). All three blocks use the same 1-day cooldown (matching `.npmrc` `minimum-release-age` where applicable) and group related packages (react, tanstack, effect, biome, tailwind, drizzle, vite, hono) into single PRs so update PR noise stays low.
+A project keeps only the blocks for ecosystems it uses (e.g. an axum-api project keeps cargo + github-actions; a bun project keeps `bun` and drops `npm`). All blocks use the same 1-day cooldown, matching the package manager's release-age cooldown where applicable. The `npm` and `bun` blocks group related packages (react, tanstack, effect, biome, tailwind, drizzle, vite, hono) into single PRs so update PR noise stays low.
 
 zizmor flags cooldowns under 7 days as `dependabot-cooldown`; the 1-day choice is an intentional mismatch — documented inline in the config with `# zizmor: ignore[dependabot-cooldown]`.
 
@@ -33,7 +34,7 @@ zizmor flags cooldowns under 7 days as `dependabot-cooldown`; the 1-day choice i
 Every `uses:` reference in `.github/workflows/*.yml` is pinned to a 40-character commit SHA with the version as a trailing comment:
 
 ```yaml
-uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 ```
 
 A commit SHA cannot be reassigned. Even if the tag `v6` is repointed to malicious code, the workflow continues to execute the exact commit that was reviewed.

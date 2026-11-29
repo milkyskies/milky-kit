@@ -1,6 +1,6 @@
 # templates/axum-api
 
-Rust + Axum API with SeaORM + Postgres. Clean-architecture split: `domain/` → `application/use-case/` → `infrastructure/` → `presentation/`. Tracked migrations + entity types via SeaORM's codegen.
+Rust + Axum API with SeaORM + Postgres. Clean-architecture split: `domain/` → `application/use_case/` → `infrastructure/` → `presentation/`. Tracked migrations + entity types via SeaORM's codegen.
 
 The Rust counterpart to `effect-api` — same domain/use-case discipline, different paradigm. Result-typed errors instead of Effect's typed channel; trait objects + `tower::Layer` instead of `Layer`/`Context`.
 
@@ -10,23 +10,23 @@ The Rust counterpart to `effect-api` — same domain/use-case discipline, differ
 |---|:---:|---|
 | HTTP server | ✓ | Axum |
 | OpenAPI spec | ✓ | `utoipa` derive macros + `utoipa-axum` |
-| Swagger UI | ✓ | `utoipa-swagger-ui` mounted at `/docs` |
+| Swagger UI | ✓ | `utoipa-swagger-ui` mounted at `/swagger-ui` |
 | Postgres | ✓ | SeaORM + sqlx pool |
 | Migrations | ✓ | SeaORM Migrator (`apps/db` workspace member) |
 | Entity codegen | ✓ | `sea-orm-cli generate entity` |
 | Typed errors | ✓ | `Result<T, AppError>` + `thiserror` |
 | Tracing | ✓ | `tracing` + `tower-http`'s `TraceLayer` |
-| Tower middleware | ✓ | request id, cors, etc. via `tower-http` |
-| Tests | ✓ | `cargo test` + `proptest` for property tests + `tokio::time::pause` for time control |
+| Tower middleware | ✓ | CORS and tracing via `tower-http` |
+| Tests | ✓ | `cargo nextest`; `proptest` and `tokio` test time are added when needed |
 
 ## Stack
 
 - **Runtime**: Tokio
-- **Language**: Rust 2024 edition, stable toolchain
+- **Language**: Rust 2024 edition, stable toolchain (1.94 or newer, which SeaORM 2 requires)
 - **HTTP**: `axum`
-- **DB**: `sea-orm` (entities + queries) + `sea-orm-migration` (migrations) + `sqlx` (pool, parameter binding under the hood)
+- **DB**: `sea-orm` 2 (entities + queries) + `sea-orm-migration` (migrations), on `sqlx` underneath
 - **OpenAPI**: `utoipa` + `utoipa-axum` + `utoipa-swagger-ui`
-- **Test**: `cargo test` + `proptest` + `tokio::time::pause`
+- **Test**: `cargo nextest run`
 - **Format**: `cargo fmt`
 - **Lint**: `cargo clippy -- -D warnings`
 
@@ -45,7 +45,10 @@ packages/
 │       ├── repositories.rs Repository traits (interfaces)
 │       └── errors.rs       Domain error types
 ├── application/            Use cases: <verb>_<resource>.rs orchestrations
-│   └── src/lib.rs
+│   └── src/
+│       ├── lib.rs
+│       ├── use_case.rs
+│       └── use_case/
 └── infrastructure/         SeaORM-backed repository impls
     └── src/
         ├── lib.rs
@@ -57,29 +60,45 @@ apps/
 ├── api/                    HTTP server: presentation only
 │   └── src/
 │       ├── config.rs
+│       ├── lib.rs          AppState and the public modules
 │       ├── main.rs         Composition root (wires packages together)
 │       └── presentation.rs Routes, DTOs, error → HTTP mapping
 └── db/                     SeaORM migrator binary
     └── src/
-        ├── main.rs
-        └── migrator/       m_YYYYMMDD_HHMMSS_<name>.rs migrations
+        ├── lib.rs          Migrator: the ordered migration list
+        ├── main.rs         migrate | status | rollback | reset
+        └── m<timestamp>_<name>.rs
 ```
 
 ## First-run
 
+Install the two cargo tools once:
+
 ```bash
+cargo install sea-orm-cli@2.0.4
+cargo install --locked cargo-nextest
+```
+
+Then, from the project root:
+
+```bash
+cp .env.example .env
 docker compose up -d
-mise run db:migrate        # runs `cargo run -p db -- up`
+cargo run -p db -- migrate
 cargo run -p api
 ```
 
-Open `http://localhost:3000/docs` for Swagger UI.
+Open `http://localhost:3000/swagger-ui` for Swagger UI.
 
 After schema changes:
 
 ```bash
-mise run db:migrate        # apply new migrations
-sea-orm-cli generate entity -u $DATABASE_URL -o apps/db/src/entities
+cargo run -p db -- migrate
+sea-orm-cli generate entity \
+    --database-url "$DATABASE_URL" \
+    --output-dir packages/infrastructure/src/db/entities \
+    --with-serde both \
+    --date-time-crate chrono
 ```
 
 ## The discipline
