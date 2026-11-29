@@ -6,7 +6,7 @@ paths:
 
 # Riverpod paradigm
 
-This rule is the paradigm core plus the clean-architecture layout for every Flutter project in the kit. It plays the role `modules/effect/rules/effect.md` plays for TypeScript: it decides how effects, errors, dependency injection, and layering work. Compose it with `modules/dart/rules/dart-style.md` (which it does not supersede — the typing and pattern-matching rules hold everywhere).
+This rule is the paradigm core plus the clean-architecture layout for every Flutter project in the kit, written for Riverpod 3. It plays the role `modules/effect/rules/effect.md` plays for TypeScript: it decides how effects, errors, dependency injection, and layering work. Compose it with `modules/dart/rules/dart-style.md` (which it does not supersede — the typing and pattern-matching rules hold everywhere).
 
 ## The model
 
@@ -18,13 +18,13 @@ Riverpod is two things at once: a dependency-injection container and a cache for
 
 Prefer the code-generated form (`@riverpod` with `riverpod_generator`) over hand-written provider declarations. It gives correct typing on families, removes the provider-type guessing game, and makes `ref.invalidate` refactor-safe.
 
-`AsyncValue<T>` is itself a sealed union of `AsyncData` / `AsyncLoading` / `AsyncError`. Pattern-match it exhaustively; do not use `.when(...)` with a catch-all, and do not reach for `.value!`.
+`AsyncValue<T>` is itself a sealed union of `AsyncData` / `AsyncLoading` / `AsyncError`. Pattern-match it with `switch`; do not use `maybeWhen` / `maybeMap` with `orElse`, and do not reach for `.value!`.
 
 ```dart
 return switch (ref.watch(activeBalloonsProvider)) {
-  AsyncData(:final value) => BalloonList(balloons: value),
-  AsyncError(:final error) => ErrorView(error: error),
-  AsyncLoading() => const LoadingView(),
+  AsyncValue(:final value?) => BalloonList(balloons: value),
+  AsyncValue(:final error?) => ErrorView(error: error),
+  AsyncValue() => const LoadingView(),
 };
 ```
 
@@ -50,7 +50,7 @@ lib/
 - `data/repositories/` returns domain types, never generated DTOs.
 - `features/` is the only place widgets live. A widget never calls a repository directly — it watches a provider.
 
-Tests live under `test/`, mirroring `lib/` — never colocated inside `lib/`. See the Test layout section of `modules/dart/rules/dart-style.md` for why; the short version is that Dart's runner does not discover colocated tests at all, so they silently never run.
+Tests live under `test/`, mirroring `lib/` — never colocated inside `lib/`. See the Test layout section of `modules/dart/rules/dart-style.md` for why; the short version is that the test runner only searches `test/` by default, so a colocated test silently never runs.
 
 ## Keep logic out of widgets
 
@@ -71,11 +71,13 @@ A `build` method with an `if`/`else` ladder over domain state is a code smell. E
 
 ```dart
 return switch (ref.watch(activeBalloonsProvider)) {
-  AsyncData(:final value) => BalloonList(balloons: value),
-  AsyncError(:final error) => ErrorView(error: error),
-  AsyncLoading() => const LoadingView(),
+  AsyncValue(:final value?) => BalloonList(balloons: value),
+  AsyncValue(:final error?) => ErrorView(error: error),
+  AsyncValue() => const LoadingView(),
 };
 ```
+
+The order of the cases matters. Riverpod retries a failing provider by default (up to 10 times, with the delay doubling from 200 milliseconds to 6.4 seconds; `Error`s are not retried), and while a retry is pending the state is `AsyncLoading` carrying the error. Matching on `value` and `error` shows the failure during retries and keeps old data on screen during a refresh. Matching on the `AsyncError` type alone shows a spinner until the retries run out. For a nullable data type, match `AsyncValue(:final value, hasValue: true)`.
 
 - **Do not catch inside a provider just to return a sentinel.** Returning `null`, `[]`, or a default on failure destroys the distinction between "loaded, and empty" and "failed to load", and the UI can no longer offer a retry.
 - One shared error widget handles the unexpected tier. Per-screen error rendering is for cases where the screen can genuinely offer something better than "something went wrong, retry".
@@ -89,7 +91,7 @@ Never swallow an error. If you cannot act on a failure, let it reach a boundary 
 
 ## Mutations and optimistic updates
 
-Riverpod has no mutation primitive. There is no `useMutation`, no built-in optimistic update, no rollback. You build it — which means you build it **once**, not per call site.
+Riverpod has an experimental `Mutation` API (`import 'package:flutter_riverpod/experimental/mutation.dart';`) that tracks a mutation as idle, pending, error or success. It may break without a major version bump. It provides no optimistic update and no rollback. You build those — which means you build them **once**, not per call site.
 
 - **Write a single shared helper for optimistic mutations.** Rollback lives inside the helper, not in each caller's error handler. A caller that forgets to restore is a silent data-loss bug, and the only reliable defence is making it impossible to forget.
 - **Anything changed before the request settles must be restorable.** Capture the prior value first, restore it on failure. This covers local UI state exactly as much as cache writes: **a cleared text field is optimistic state**, and it is the one people forget, because it does not look like a cache.
@@ -146,7 +148,7 @@ BalloonRepository balloonRepository(Ref ref) =>
 ## Resources and lifecycle
 
 - Anything with acquire/release uses `ref.onDispose`. Never a bare `finally` for lifetime management.
-- Providers auto-dispose by default with code generation. Opt out deliberately with `ref.keepAlive()` and say why — an always-alive provider is a leak unless it is genuinely app-scoped.
+- Providers auto-dispose by default with code generation. Opt out deliberately with `@Riverpod(keepAlive: true)` and say why — an always-alive provider is a leak unless it is genuinely app-scoped. Use `ref.keepAlive()` to keep state conditionally, for example after a successful fetch.
 - Subscriptions (streams, listeners, controllers) are cancelled in `onDispose` or the widget's `dispose`.
 
 ## Concurrency
@@ -156,7 +158,7 @@ BalloonRepository balloonRepository(Ref ref) =>
 
 ## Retries and scheduling
 
-- Wrap flaky external calls in explicit retry with backoff. Do not hand-roll a retry loop with `Future.delayed` scattered across call sites — put it in the client or an interceptor once.
+- Retry flaky external calls with backoff in **one** layer. Riverpod already retries failing providers, so a second retry inside the client multiplies the attempts. Either keep Riverpod's retry (tune it with the `retry` parameter on `ProviderScope` or on a provider), or retry in the client or an interceptor and disable Riverpod's with `retry: (retryCount, error) => null`. Never hand-roll a retry loop with `Future.delayed` scattered across call sites.
 - Polling belongs in the provider that owns the data, driven by a timer or `Stream.periodic`, cancelled in `onDispose`.
 
 ## Logging and tracing
@@ -168,8 +170,8 @@ BalloonRepository balloonRepository(Ref ref) =>
 
 The three-tier model lives in `modules/core/rules/testing.md`. This section is the Flutter-flavoured tool layer.
 
-- **Domain tier** — pure functions in `core/`, tested with `dart test`. No Flutter binding, no `ProviderContainer`, no mocks beyond hand-written fakes. These run in milliseconds and should be the bulk of the suite. Required for every non-trivial function in `core/`.
-- **Provider tier** — build a `ProviderContainer` with `overrides: [repositoryProvider.overrideWith(...)]`, then read the provider and assert. Use this for orchestration logic that genuinely lives in a notifier.
+- **Domain tier** — pure functions in `core/`, tested with plain `test()` cases run by `flutter test` (`dart test` in a pure Dart package). No Flutter binding, no `ProviderContainer`, no mocks beyond hand-written fakes. These run in milliseconds and should be the bulk of the suite. Required for every non-trivial function in `core/`.
+- **Provider tier** — build `ProviderContainer.test(overrides: [repositoryProvider.overrideWith(...)])`, which disposes itself after the test. Keep an auto-dispose provider alive with `container.listen`, then assert. A test of a failure passes `retry: (retryCount, error) => null`, so the default retry does not delay the error. Use this tier for orchestration logic that genuinely lives in a notifier.
 - **Widget tier** — `testWidgets` with a `ProviderScope` wrapping the subject and the same overrides. Deliberately few: cover wiring, not rules, because the rules were already covered at the domain tier.
 - **Mocking** uses `mocktail` (no code generation, works with null safety). Prefer a hand-written fake over a mock when the interface is small.
 - Time-dependent logic takes a clock. Never `Future.delayed` in a test to wait for something.
