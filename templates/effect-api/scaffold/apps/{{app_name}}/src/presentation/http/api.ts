@@ -1,7 +1,7 @@
 import { Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import { CreatePostInput } from "../../application/use-case/create-post"
-import { Post } from "../../domain/models/post"
+import { Post, PostId } from "../../domain/models/post"
 import { PostNotFound } from "../../domain/models/post-not-found"
 
 const PostsGroup = HttpApiGroup.make("posts").add(
@@ -9,7 +9,7 @@ const PostsGroup = HttpApiGroup.make("posts").add(
 		success: Schema.Array(Post),
 	}),
 	HttpApiEndpoint.get("getPost", "/posts/:id", {
-		params: { id: Schema.String },
+		params: { id: PostId },
 		success: Post,
 		error: PostNotFound.pipe(HttpApiSchema.status(404)),
 	}),
