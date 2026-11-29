@@ -15,7 +15,7 @@ For projects where Bun is the runtime AND the package manager (typical for Bun-r
 - `bun add <package>` to add deps. Never edit `package.json` by hand.
 - `bun install --frozen-lockfile` in CI.
 - `bun.lock` (text) is committed. This is the default since Bun 1.2 (Feb 2025) — text lockfiles are PR-reviewable, GitHub renders the diff, and merge conflicts are resolvable. Older projects on `bun.lockb` (binary) should migrate via `bun install --save-text-lockfile --frozen-lockfile --lockfile-only` and delete `bun.lockb`.
-- Workspace packages declared via `workspaces` in root `package.json`. Run a script across all: `bun --filter '*' run typecheck`.
+- Workspace packages declared via `workspaces` in root `package.json`. Run a script across all: `bun run --filter '*' typecheck`. Bun 1.4 reads `bun --filter '*' run typecheck` as a script named `run`.
 
 ## Runtime conventions
 
@@ -30,4 +30,4 @@ Worktrees may share `node_modules` only if they're at the same lockfile state. R
 
 ## Bun vs Node compatibility
 
-Most Node-compatible packages work, but check the [Bun compatibility list](https://bun.sh/docs/runtime/nodejs-apis) before assuming. Anything using native Node addons (`node-gyp`) is risky. Effect-TS, Drizzle, `@effect/platform-bun` all work natively.
+Most Node-compatible packages work, but check the [Bun compatibility list](https://bun.com/docs/runtime/nodejs-compat) before assuming. Anything using native Node addons (`node-gyp`) is risky. Effect-TS, Drizzle, `@effect/platform-bun` all work natively.
