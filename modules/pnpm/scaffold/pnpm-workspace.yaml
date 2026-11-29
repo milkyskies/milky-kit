@@ -11,6 +11,9 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
+  # The Firebase web SDK pulls both in. pnpm 11 fails the install until each install script has a verdict, and the web SDK works with neither: @firebase/util's script only fills in Firebase App Hosting defaults, and protobufjs's only prints a version warning.
+  "@firebase/util": false
+  protobufjs: false
 
 # Refuse install if a package's trust level decreased from a prior version, for example a version that previously shipped provenance and no longer does. Catches the common compromise pattern where an attacker republishes from a stolen account without the original publisher's signing setup.
 trustPolicy: no-downgrade
