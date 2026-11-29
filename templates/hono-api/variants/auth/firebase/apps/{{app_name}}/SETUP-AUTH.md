@@ -11,8 +11,8 @@ The `auth=firebase` variant scaffolds a complete two-step auth flow:
 - `presentation/middleware/require-user.ts` — internal-user resolver with KV cache
 - `application/use-case/find-user-by-firebase-uid.ts` — pure query
 - `application/use-case/create-user-from-firebase.ts` — throws `UserAlreadyExists` if profile exists
-- `application/errors.ts` — `UserNotFound`, `UserAlreadyExists` tagged errors *(in base scaffold; auth only references)*
-- `presentation/error-handler.ts` — maps tagged errors to HTTP statuses *(base)*
+- `application/errors.ts` — `UserNotFound`, `UserAlreadyExists` tagged errors _(in base scaffold; auth only references)_
+- `presentation/error-handler.ts` — maps tagged errors to HTTP statuses _(base)_
 - `presentation/dto/me-dto.ts` — `MeDto` + `createMeSchema` (zod)
 - `presentation/routes/me-routes.ts` — `GET /me` (404 ProfileRequired) + `POST /me` (signup, 409 if exists)
 - `infrastructure/env-auth.ts` — `FIREBASE_PROJECT_ID` + `JWK_CACHE` + `USER_CACHE` bindings
@@ -47,26 +47,26 @@ The variant doesn't overlay `app.ts` (your api_style variant owns that file). Ad
 
 ```ts
 // apps/{{app_name}}/src/presentation/app.ts
-import { Hono } from "hono";
-import type { Bindings } from "../infrastructure/env";
-import { corsMiddleware } from "./middleware/cors";
-import { repositoriesMiddleware, type RepositoryVariables } from "./middleware/repositories";
-import { type AuthVariables } from "./middleware/auth";
-import { requireUserMiddleware, type RequireUserVariables } from "./middleware/require-user";
-import { errorHandler } from "./error-handler";
-import { meRoutes } from "./routes/me-routes";
-import { postRoutes } from "./routes/post-routes";
+import { Hono } from "hono"
+import type { Bindings } from "../infrastructure/env"
+import { corsMiddleware } from "./middleware/cors"
+import { repositoriesMiddleware, type RepositoryVariables } from "./middleware/repositories"
+import { type AuthVariables } from "./middleware/auth"
+import { requireUserMiddleware, type RequireUserVariables } from "./middleware/require-user"
+import { errorHandler } from "./error-handler"
+import { meRoutes } from "./routes/me-routes"
+import { postRoutes } from "./routes/post-routes"
 
 export const app = new Hono<{
-  Bindings: Bindings;
-  Variables: RepositoryVariables & AuthVariables & RequireUserVariables;
+	Bindings: Bindings
+	Variables: RepositoryVariables & AuthVariables & RequireUserVariables
 }>()
-  .use("*", corsMiddleware)
-  .use("*", repositoriesMiddleware)
-  .onError(errorHandler)
-  .route("/", meRoutes)             // GET /me + POST /me — auth-only, no profile required
-  .use("/api/*", requireUserMiddleware)  // gate everything below
-  .route("/", postRoutes);
+	.use("*", corsMiddleware)
+	.use("*", repositoriesMiddleware)
+	.onError(errorHandler)
+	.route("/", meRoutes) // GET /me + POST /me — auth-only, no profile required
+	.use("/api/*", requireUserMiddleware) // gate everything below
+	.route("/", postRoutes)
 ```
 
 Inside protected handlers, `context.var.userId` is the internal user id (always present below the `requireUserMiddleware` gate). Inside `meRoutes`, `context.var.firebaseUid` etc. are available but `userId` may not exist yet.

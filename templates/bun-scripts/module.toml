@@ -1,2 +1,2 @@
 # Standalone Bun + TypeScript project for one-off scripts.
-# No workspace, no monorepo — just `bun run scripts/foo.ts`.
+# One app in a Bun workspace: `bun run src/scripts/foo.ts` from the app directory.

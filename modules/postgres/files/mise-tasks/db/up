@@ -2,4 +2,4 @@
 #MISE description="Start PostgreSQL container"
 set -euo pipefail
 
-docker compose up -d
+docker compose up -d --wait
