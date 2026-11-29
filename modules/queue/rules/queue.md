@@ -9,7 +9,7 @@ paths:
 This module adds a durable, Postgres-backed job queue (no extra infra). A `pending`
 row in `jobs` is a unit of work; a worker daemon claims it with `FOR UPDATE SKIP
 LOCKED`, runs the handler for its `type`, and marks it done/failed. It lives in
-`infrastructure/queue/` and depends on `PgDrizzle` + `SqlClient` (effect-sql).
+`infrastructure/queue/` and depends on the `SqlClient` that `PgClient.layer` provides, with `drizzle-orm/effect-postgres` for inserts (effect-sql).
 
 ## Shape
 
@@ -30,7 +30,7 @@ src/infrastructure/queue/
   reclaim (a `processing` row older than the timeout returns to the pool) means
   concurrent workers never double-process and a crash mid-job doesn't strand work.
 - **Decode the payload at the boundary.** `jobs.payload` is jsonb → `unknown` on
-  the claim. The handler decodes it with `Schema.decodeUnknown` before use; never
+  the claim. The handler decodes it with `Schema.decodeUnknownEffect` before use; never
   thread the raw value through business logic.
 - **Dispatch by `type` with `Match`.** One `Match.when(type, ...)` per job type in
   the worker, `Match.orElse` for the unknown-type case — not an if/else chain.
@@ -40,5 +40,6 @@ src/infrastructure/queue/
 - **The worker is a scoped daemon.** `pollerLayer` forks it for the app's lifetime
   and interrupts it on shutdown. Merge `JobWorkerLive` into `AppLive`; never call
   `Effect.runFork` by hand.
+- **Never record an interruption as a failure.** Inside `Effect.catchCause`, pass a cause that `Cause.hasInterrupts` reports on as `Effect.interrupt`, so a shutdown does not burn one of the job's attempts.
 
 See QUEUE.md (scaffolded at the app root) for the one-time wiring steps.
