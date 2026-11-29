@@ -10,22 +10,25 @@ Perform database schema and migration operations for **$ARGUMENTS**.
 
 ## How the database works
 
-- **PostgreSQL** connected via `DATABASE_URL`
+- **PostgreSQL** connected via `DATABASE_URL` in the project root's `.env`
 - **SeaORM** — entity-based ORM, async-native, no database connection needed to compile
-- **Migrations** are Rust files in `apps/db/src/migrator/` implementing `MigrationTrait`
+- **Migrations** are Rust files in `apps/db/src/` implementing `MigrationTrait`, listed in `apps/db/src/lib.rs`
+
+Run every command from the project root. Start the local server with `mise run db:up`.
 
 ## Creating a new migration
 
 ### Step 1 — Generate the migration stub
 
 ```bash
-cd apps/db
-sea-orm-cli migrate generate <name>
+sea-orm-cli migrate generate -d apps/db <name>
 ```
+
+The command creates `apps/db/src/m<timestamp>_<name>.rs` and registers the migration in `apps/db/src/lib.rs`.
 
 ### Step 2 — Fill in the up/down methods
 
-Register the migration in `src/migrator/mod.rs`.
+Replace both `todo!()` bodies in the new file.
 
 ### Step 3 — Apply the migration
 
@@ -37,24 +40,34 @@ mise run db:migrate
 
 ```bash
 sea-orm-cli generate entity \
-    --database-url "$DATABASE_URL" \
     --output-dir packages/infrastructure/src/db/entities \
     --with-serde both \
     --date-time-crate time
 ```
+
+`sea-orm-cli` reads `DATABASE_URL` from `.env`.
 
 ### Step 5 — Add the repository
 
 - Domain model in `packages/domain/src/models/`
 - Repository trait in `packages/domain/src/repositories/`
 - Implementation in `packages/infrastructure/src/db/repositories/` using SeaORM
+- Declare each new file in the `.rs` file named after its directory (`models.rs`, `repositories.rs`)
 
 ### Step 6 — Verify
 
 ```bash
-cargo check -p <project>-infrastructure
-cargo nextest run -p <project>-infrastructure
+mise run fmt
+mise run check
 ```
+
+## Status and rollback
+
+| Command | Effect |
+|---|---|
+| `mise run db:status` | Show which migrations are applied |
+| `cargo run -p <project>-db -- rollback` | Revert the last migration |
+| `cargo run -p <project>-db -- reset` | Drop every table and its data, then apply all migrations |
 
 ## Modifying an existing table
 
@@ -71,8 +84,8 @@ cargo nextest run -p <project>-infrastructure
 
 - [ ] Migration file created via `sea-orm-cli migrate generate`
 - [ ] Up and down methods filled in
-- [ ] Migration registered in `mod.rs`
+- [ ] Migration listed in `apps/db/src/lib.rs`
 - [ ] Migration applied
 - [ ] Entities regenerated
 - [ ] Repository trait + implementation added
-- [ ] `cargo check` passes
+- [ ] `mise run check` passes
