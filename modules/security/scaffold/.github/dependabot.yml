@@ -84,6 +84,42 @@ updates:
     labels:
       - "dependencies"
     open-pull-requests-limit: 5
+    groups:
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      tanstack:
+        patterns:
+          - "@tanstack/*"
+      effect:
+        patterns:
+          - "effect"
+          - "@effect/*"
+      biome:
+        patterns:
+          - "@biomejs/*"
+          - "@milkyskies/biome-config"
+      tailwind:
+        patterns:
+          - "tailwindcss"
+          - "@tailwindcss/*"
+          - "tailwind-merge"
+      drizzle:
+        patterns:
+          - "drizzle-orm"
+          - "drizzle-kit"
+          - "drizzle-zod"
+      vite:
+        patterns:
+          - "vite"
+          - "@vitejs/*"
+      hono:
+        patterns:
+          - "hono"
+          - "@hono/*"
     cooldown:
       default-days: 1 # zizmor: ignore[dependabot-cooldown]
 

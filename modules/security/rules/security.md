@@ -25,7 +25,7 @@ Same workflow runs zizmor for static analysis of GitHub Actions misconfiguration
 - `bun` at `/` — covers `bun.lock` projects.
 - `cargo` at `/`, `/crates/*` — covers single-crate + workspace Rust projects.
 
-A project keeps only the blocks for ecosystems it uses (e.g. an axum-api project keeps cargo + github-actions; a bun project keeps `bun` and drops `npm`). All blocks use the same 1-day cooldown (matching `.npmrc` `minimum-release-age` where applicable) and group related packages (react, tanstack, effect, biome, tailwind, drizzle, vite, hono) into single PRs so update PR noise stays low.
+A project keeps only the blocks for ecosystems it uses (e.g. an axum-api project keeps cargo + github-actions; a bun project keeps `bun` and drops `npm`). All blocks use the same 1-day cooldown, matching the package manager's release-age cooldown where applicable. The `npm` and `bun` blocks group related packages (react, tanstack, effect, biome, tailwind, drizzle, vite, hono) into single PRs so update PR noise stays low.
 
 zizmor flags cooldowns under 7 days as `dependabot-cooldown`; the 1-day choice is an intentional mismatch — documented inline in the config with `# zizmor: ignore[dependabot-cooldown]`.
 
