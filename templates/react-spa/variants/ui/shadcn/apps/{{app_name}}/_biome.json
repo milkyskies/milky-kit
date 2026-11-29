@@ -1,0 +1,22 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+	"extends": ["@milkyskies/biome-config/biome.json"],
+	"files": {
+		"includes": [
+			"src/**",
+			"*.ts",
+			"*.json",
+			"!**/routeTree.gen.ts",
+			"!**/_generated",
+			"!android",
+			"!ios",
+			"!src-tauri",
+			"!**/features/shared/ui"
+		]
+	},
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	}
+}

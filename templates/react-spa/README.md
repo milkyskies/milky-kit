@@ -26,6 +26,20 @@ Suspense-first means: components call `useSuspenseQuery`, never `useQuery` + `is
 - **`ui`**: `none` (build your own), `shadcn` (generated onto Base UI primitives), `heroui` (v3), `base-ui` (raw primitives)
 - **`auth`**: `none`, `firebase`
 
+A variant's `rules/` directory is symlinked into the project's `.claude/rules/` like the template's own `rules/`. It is never copied into the project root.
+
+## Placeholders
+
+| Placeholder | Value |
+|---|---|
+| `{{app_id}}` | the native app identifier used by `mobile: capacitor` and `mobile: tauri`: `com.<project_name>.<app_name>` with every hyphen removed, for example `com.myproject.client` |
+
+Android rejects hyphens in an identifier segment, and Apple rejects underscores.
+
+## Auth with the API
+
+`auth: firebase` calls `GET /me` and `POST /me`. The `auth: firebase` variant of `hono-api` ships those routes but leaves mounting them in `app.ts` to the user, so the client fails type checking until the routes are mounted.
+
 ## Stack
 
 - **Runtime**: browser (Vite dev server, static deploy in prod)

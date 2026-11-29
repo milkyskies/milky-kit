@@ -17,6 +17,9 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
+  # The Firebase web SDK pulls both in. pnpm fails the install until each install script has a verdict, and the web SDK works with neither: @firebase/util's script only fills in Firebase App Hosting defaults, and protobufjs's only prints a version warning.
+  "@firebase/util": false
+  protobufjs: false
 
 # What a dependency may do beyond installing its files. drizzle-kit ships AI agent skills, which pnpm holds for approval until they are allowed or denied here.
 permissions:

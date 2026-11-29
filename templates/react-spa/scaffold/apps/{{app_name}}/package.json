@@ -14,29 +14,29 @@
 	},
 	"dependencies": {
 		"@{{project_name}}/api": "workspace:*",
-		"@tanstack/react-query": "^5.104.2",
-		"@tanstack/react-router": "^1.170.44",
+		"@tanstack/react-query": "^5.108.4",
+		"@tanstack/react-router": "^1.170.46",
 		"clsx": "^2.1.1",
-		"effect": "^4.0.4",
-		"hono": "^4.13.13",
-		"react": "^19.3.0",
-		"react-dom": "^19.3.0",
-		"tailwind-merge": "^3.7.0",
-		"tailwind-variants": "^3.3.1"
+		"effect": "^4.1.7",
+		"hono": "^4.13.23",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"tailwind-merge": "^3.7.1",
+		"tailwind-variants": "^4.1.0"
 	},
 	"devDependencies": {
 		"@{{project_name}}/tsconfig": "workspace:*",
-		"@biomejs/biome": "^2.5.15",
+		"@biomejs/biome": "^2.6.9",
 		"@milkyskies/biome-config": "^0.1.2",
-		"@tailwindcss/vite": "^4.3.3",
-		"@tanstack/router-cli": "^1.167.43",
-		"@tanstack/router-plugin": "^1.168.45",
-		"@types/react": "^19.3.0",
+		"@tailwindcss/vite": "^4.3.5",
+		"@tanstack/router-cli": "^1.168.0",
+		"@tanstack/router-plugin": "^1.169.0",
+		"@types/react": "^19.3.3",
 		"@types/react-dom": "^19.3.0",
-		"@vitejs/plugin-react": "^6.1.2",
-		"tailwindcss": "^4.3.3",
+		"@vitejs/plugin-react": "^6.3.0",
+		"tailwindcss": "^4.3.5",
 		"typescript": "^7.0.2",
-		"vite": "^8.3.4",
-		"vitest": "^5.0.4"
+		"vite": "^8.4.0",
+		"vitest": "^5.1.2"
 	}
 }

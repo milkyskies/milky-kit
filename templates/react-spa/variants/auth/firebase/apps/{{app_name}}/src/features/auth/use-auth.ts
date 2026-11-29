@@ -28,11 +28,11 @@ const toSnapshot = (user: FirebaseUser | null): AuthState =>
 // `AuthState.SignedIn({ user })` is a new reference, Object.is says
 // "changed", `<App>` re-renders, `<RouterProvider>` gets a new context, and
 // in-flight beforeLoad fetches (e.g. /me) get aborted mid-flight.
-const sameAuthState = (a: AuthState, b: AuthState): boolean =>
-	AuthState.$match(a, {
-		SignedOut: () => AuthState.$is("SignedOut")(b),
-		SignedIn: (aSignedIn) => AuthState.$is("SignedIn")(b) && aSignedIn.user.uid === b.user.uid,
-	})
+const sameAuthState = (a: AuthState, b: AuthState): boolean => {
+	if (AuthState.$is("SignedOut")(a)) return AuthState.$is("SignedOut")(b)
+
+	return AuthState.$is("SignedIn")(b) && a.user.uid === b.user.uid
+}
 
 let snapshot: AuthState = toSnapshot(firebaseAuth.currentUser)
 const subscribers = new Set<() => void>()
