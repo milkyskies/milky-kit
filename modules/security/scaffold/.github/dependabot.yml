@@ -17,11 +17,8 @@ updates:
       # zizmor flags <7d as `dependabot-cooldown`; intentional mismatch
       # documented in modules/security/rules/security.md.
       default-days: 1 # zizmor: ignore[dependabot-cooldown]
-      semver-major-days: 1
-      semver-minor-days: 1
-      semver-patch-days: 1
 
-  # npm ecosystem — covers pnpm and bun lockfiles. Scaffolders prune this
+  # npm ecosystem — covers npm and pnpm lockfiles. Scaffolders prune this
   # block when the project has no package.json (e.g. Rust-only).
   - package-ecosystem: "npm"
     directories:
@@ -74,9 +71,21 @@ updates:
           - "@hono/*"
     cooldown:
       default-days: 1 # zizmor: ignore[dependabot-cooldown]
-      semver-major-days: 1
-      semver-minor-days: 1
-      semver-patch-days: 1
+
+  # Bun ecosystem — covers bun.lock. Keep this block for bun projects and the
+  # npm block for npm or pnpm projects, never both.
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 1 # zizmor: ignore[dependabot-cooldown]
 
   # Cargo ecosystem — covers Rust workspaces. Scaffolders prune this block
   # when the project has no Cargo.toml.
@@ -94,6 +103,3 @@ updates:
     open-pull-requests-limit: 5
     cooldown:
       default-days: 1 # zizmor: ignore[dependabot-cooldown]
-      semver-major-days: 1
-      semver-minor-days: 1
-      semver-patch-days: 1

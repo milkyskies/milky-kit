@@ -55,8 +55,11 @@ One-time setup per package, on npm:
 2. Add Trusted Publisher → GitHub Actions.
 3. Fill: owner, repository, **workflow filename = `release-please.yml`** (the *caller* workflow; npm authorizes the workflow that initiates the run, not the reusable callee).
 4. Environment name: leave blank unless using GitHub deployment environments.
+5. Under allowed actions, allow `npm publish`. Publisher configurations created after 2026-09-03 allow only `npm stage publish` by default.
 
-Provenance attestations are automatic under Trusted Publishing — no `--provenance` flag needed. Requires npm CLI ≥ 11.5.1; the shipped workflow runs `npm install -g npm@latest` before publishing since node 22 LTS ships with npm 10.x.
+Publish a first release within 2 days of adding the publisher, or the configuration expires. The `repository.url` field in `package.json` must match the GitHub repository exactly.
+
+Provenance attestations are automatic for a public package published from a public repository through Trusted Publishing, with no `--provenance` flag. Trusted Publishing requires npm CLI ≥ 11.5.1 and Node ≥ 22.14.0; the shipped workflow uses Node 26, whose bundled npm meets that.
 
 Two GitHub repo settings must be enabled (one-time, per repo):
 

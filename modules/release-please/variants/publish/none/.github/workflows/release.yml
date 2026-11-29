@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Report
+        env:
+          TAG_NAME: ${{ inputs.tag_name }}
         run: |
-          echo "Release ${{ inputs.tag_name }} cut. No publish step configured."
+          echo "Release $TAG_NAME cut. No publish step configured."
           echo "release-please already created the tag + GitHub release."

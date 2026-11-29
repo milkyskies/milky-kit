@@ -25,13 +25,18 @@ jobs:
       security-events: write
       actions: read
     # Reusable workflow auto-detects lockfiles (pnpm-lock.yaml, bun.lock,
-    # bun.lockb, Cargo.lock, package-lock.json, go.sum, requirements.txt, etc.).
+    # Cargo.lock, package-lock.json, go.mod, requirements.txt, etc.).
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
     with:
       # `upload-sarif: false` skips the Security tab integration, which
       # requires GitHub Code Security / Advanced Security (paid on private
       # repos). Flip to true if you have that.
       upload-sarif: false
+      # A project with no lockfile yet would otherwise fail the job.
+      scan-args: |-
+        --allow-no-lockfiles
+        -r
+        ./
 
   zizmor:
     name: zizmor (GitHub Actions static analysis)
