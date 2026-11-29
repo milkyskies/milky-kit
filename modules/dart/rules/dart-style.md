@@ -8,7 +8,7 @@ paths:
 
 Paradigm-neutral rules that apply to every Dart file. Projects using Riverpod additionally follow `modules/flutter/rules/riverpod.md`, which supersedes the dependency-injection and error-handling choices below with Riverpod equivalents.
 
-These rules assume Dart 3. Sealed classes, pattern matching, records, and switch expressions are the load-bearing features; most of what follows is about using them instead of the pre-Dart-3 shapes.
+These rules assume Dart 3.14. Sealed classes, pattern matching, records, and switch expressions are the load-bearing features; most of what follows is about using them instead of the pre-Dart-3 shapes.
 
 ## Analyzer baseline
 
@@ -30,7 +30,7 @@ Turning these off is never the fix. If the analyzer complains, the types are wro
 
 - **Never use `!` (the bang / null-assertion operator).** Handle the absent case explicitly with a pattern. `!` is the exact equivalent of TypeScript's non-null assertion and is banned for the same reason: it converts a type error into a runtime crash.
 - **Never use `as` casts** except at trusted system boundaries (decoding JSON, reading platform channels). If you reach for `as`, narrow with a pattern instead: `if (value case final String name)` both tests and binds in one step.
-- **Never use `dynamic`.** Use `Object?` and narrow with patterns. `dynamic` disables the analyzer entirely on that expression, which is strictly worse than `Object?`.
+- **Never use `dynamic`.** Use `Object?` and narrow with patterns. `dynamic` turns off static type checking for that expression, which is strictly worse than `Object?`.
 - Prefer narrowing via patterns (`case final String s`, `case Balloon(:final air)`) over `is` checks followed by a cast.
 
 ## Optionals
@@ -50,7 +50,7 @@ Turning these off is never the fix. If the analyzer complains, the types are wro
   This gives the same "every case handled" guarantee a wrapper type would, with no wrapper.
 
 - `??`, `?.`, `??=`, `...?`, and `?..` are all fine. They are operators, not branches, and they read left to right.
-- **Field promotion is limited: only private final fields promote.** A public field, a non-final field, or a getter will not narrow from a null check, so `if (widget.name != null) widget.name.length` does not compile. Bind through a pattern (`if (widget.name case final name?)`) rather than copying to a local.
+- **Field promotion is limited: only private final fields promote.** A public field, a non-final field, or a concrete getter will not narrow from a null check, so `if (widget.name != null) widget.name.length` does not compile. Bind through a pattern (`if (widget.name case final name?)`) rather than copying to a local.
 - The one case that justifies a wrapper is **nested absence**. `T??` collapses to `T?`, so if you genuinely need to distinguish "no entry" from "an entry holding null" (generic caches, map lookups), model that case explicitly rather than pretending `T?` covers it.
 
 ## Pattern matching
@@ -80,14 +80,14 @@ Turning these off is never the fix. If the analyzer complains, the types are wro
       };
   ```
 
-- Use a `when` guard for value predicates that patterns cannot express: `case final air when air <= 0 => baseSize`.
+- Use a `when` guard for value predicates that patterns cannot express: `final air when air <= 0 => baseSize` in a switch expression, `case final air when air <= 0:` in a switch statement.
 - Destructure in the pattern rather than in the body: `case LocationDenied(:final canAskAgain)`.
 - `if` remains correct for **early-return guard clauses**. Avoid `else` — invert the condition and return.
 
 ## Sums
 
 - **Use `enum` for a closed set of cases that carry no data.** Dart enums are exhaustively checked in a switch, so the TypeScript rule banning enums does not transfer — that ban exists because TypeScript's enums are unsound, and Dart's are not.
-- **Use `sealed class` when cases carry differing data.** Mark variants `final class` so the hierarchy stays closed and exhaustiveness holds.
+- **Use `sealed class` when cases carry differing data.** `sealed` is what makes the switch exhaustive. Mark variants `final class` so nothing subtypes them further.
 
   ```dart
   sealed class LocationOutcome {
@@ -109,7 +109,7 @@ Turning these off is never the fix. If the analyzer complains, the types are wro
   }
   ```
 
-- Reach for `freezed` when you want the equality, `copyWith`, and JSON plumbing generated rather than hand-written. Freezed 3 emits native sealed classes, so pattern matching works the same either way — prefer native `switch` over any generated `when`/`map` helpers.
+- Reach for `freezed` (4.x) when you want the equality, `copyWith`, and JSON plumbing generated rather than hand-written. Declare a Freezed union as `sealed class LocationOutcome with _$LocationOutcome` and match it with a native `switch`, not the generated `when`/`map` helpers.
 
 ## Errors
 

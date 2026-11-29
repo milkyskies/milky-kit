@@ -16,16 +16,24 @@ paths:
 
 ## Migrations
 
-Migrations are Rust files in `apps/db/src/migrator/`. Each migration implements `MigrationTrait` with `up` and `down` methods.
+Migrations are Rust files in `apps/db/src/`, listed in `apps/db/src/lib.rs`. Each migration implements `MigrationTrait` with `up` and `down` methods.
+
+Install the CLI at the same version as the `sea-orm` crate: `cargo install sea-orm-cli@<version>`.
 
 ### Creating migrations
 
 ```bash
-cd apps/db
-sea-orm-cli migrate generate <name>
+sea-orm-cli migrate generate -d apps/db <name>
 ```
 
-This creates a timestamped file in `src/migrator/`. Fill in the `up` and `down` methods, then register it in `src/migrator/mod.rs`. Apply with `cargo run -p db -- migrate`.
+The command creates `apps/db/src/m<timestamp>_<name>.rs` and registers the migration in `apps/db/src/lib.rs`. Fill in the `up` and `down` methods, then apply with `cargo run -p db -- migrate`.
+
+| Command | Effect |
+|---|---|
+| `cargo run -p db -- migrate` | Apply all pending migrations |
+| `cargo run -p db -- status` | Show which migrations are applied |
+| `cargo run -p db -- rollback` | Revert the last migration |
+| `cargo run -p db -- reset` | Drop every table, then apply all migrations |
 
 ### Generating entities
 
@@ -38,6 +46,8 @@ sea-orm-cli generate entity \
     --with-serde both \
     --date-time-crate chrono
 ```
+
+Never edit the generated files. The generator writes `entities/mod.rs`, which is the one `mod.rs` the project keeps.
 
 ## Repository pattern
 

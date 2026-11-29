@@ -1,3 +1,4 @@
+pub use sea_orm_migration::MigratorTrait;
 use sea_orm_migration::prelude::*;
 
 mod m20250101_000001_create_posts;

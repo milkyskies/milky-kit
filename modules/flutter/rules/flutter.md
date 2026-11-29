@@ -6,13 +6,18 @@ paths:
 
 # Flutter conventions
 
-Widget, theming, and navigation conventions. Composes with `modules/dart/rules/dart-style.md` (typing and pattern matching) and `modules/flutter/rules/riverpod.md` (state, dependency injection, layering).
+Widget, theming, and navigation conventions, written for Flutter 3.50. Composes with `modules/dart/rules/dart-style.md` (typing and pattern matching) and `modules/flutter/rules/riverpod.md` (state, dependency injection, layering).
+
+## Design libraries
+
+- Import `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart`. Flutter 3.50 deprecates `package:flutter/material.dart` and `package:flutter/cupertino.dart`. `dart fix --apply --code=migrate_design_widgets` migrates an existing app.
+- `go_router` 18 expects the `MaterialApp` from `material_ui`. With the SDK's deprecated `MaterialApp`, every route gets no page transition.
 
 ## Widgets
 
 - **Prefer `StatelessWidget`, or `ConsumerWidget` when the widget reads providers.** Reach for `StatefulWidget` / `ConsumerStatefulWidget` only when you genuinely own a controller, an animation, or a focus node that needs a lifecycle.
-- **Always give widgets a `const` constructor** where the fields allow it, and construct with `const` at the call site. This is the single highest-leverage performance habit in Flutter — a `const` widget is skipped entirely on rebuild.
-- **Extract widgets into named classes, not `_buildSomething()` methods.** A helper method rebuilds with its parent; a separate widget class does not, and it can be `const`. Private methods returning `Widget` are a smell.
+- **Always give widgets a `const` constructor** where the fields allow it, and construct with `const` at the call site. This is the single highest-leverage performance habit in Flutter — Flutter short-circuits most of the rebuild work for a `const` widget.
+- **Extract widgets into named classes, not `_buildSomething()` methods.** A separate widget class can be `const`, which lets Flutter short-circuit its rebuild; a helper method cannot. Private methods returning `Widget` are a smell.
 - **Never put business logic in `build`.** See the "Keep logic out of widgets" section of the Riverpod rule.
 - **`build` must be pure and cheap.** No I/O, no `ref.read` side effects, no allocation of controllers, no `DateTime.now()`.
 - Prefer composition over deeply parameterised widgets. Two focused widgets beat one with eight optional flags.
@@ -37,13 +42,13 @@ Widget, theming, and navigation conventions. Composes with `modules/dart/rules/d
 
 - **`go_router`** for routing. Routes are declared in one place under `routing/`.
 - **Auth and onboarding gating belongs in `redirect`**, not in widget-level conditional rendering. A redirect is evaluated before the route builds, so the gated screen never flashes.
-- Prefer typed routes (`go_router_builder`) so route parameters are checked at compile time rather than parsed from strings at runtime.
+- Prefer typed routes (`go_router_builder`) so navigation from code is checked at compile time.
 - Deep links are part of the router configuration, not an ad-hoc listener bolted on elsewhere.
 
 ## Sheets and dialogs
 
 - Use `showModalBottomSheet` for bottom sheets and `showDialog` for dialogs unless the design needs behaviour they cannot express, in which case reach for a maintained package rather than hand-rolling gesture handling.
-- Always pass `isScrollControlled: true` for sheets containing scrollable or keyboard-adjacent content, and wrap the content in `SafeArea`.
+- Pass `isScrollControlled: true` and `useSafeArea: true` for sheets containing scrollable or keyboard-adjacent content, and wrap the content in `SafeArea` for the bottom inset.
 - A sheet returns its result through `Navigator.pop(context, value)` and the caller awaits it. Do not have a sheet write to a provider as its only way of communicating a result — that hides the data flow.
 - Dismissal is always possible unless the flow is genuinely blocking.
 
@@ -56,13 +61,13 @@ Widget, theming, and navigation conventions. Composes with `modules/dart/rules/d
 ## Assets and icons
 
 - Icons come from the project's icon set (a package or wrapped SVGs), one source, consistently. Never emoji as UI icons.
-- SVGs render through `flutter_svg`. Raster assets declare explicit `cacheWidth`/`cacheHeight` when displayed small, so a large source image does not sit decoded at full size in memory.
-- Assets are declared in `pubspec.yaml` by directory, not file-by-file.
+- SVGs render through `flutter_svg`. A raster asset displayed small sets one of `cacheWidth` or `cacheHeight`, in physical pixels (the logical size times `MediaQuery.devicePixelRatioOf(context)`), so a large source image does not sit decoded at full size in memory. Setting both can distort the aspect ratio.
+- Assets are declared in `pubspec.yaml` by directory, not file-by-file. Each subdirectory needs its own entry.
 
 ## Accessibility
 
 - Every interactive element has a semantic label. Icon-only buttons must have one — the icon is not a label.
-- Respect the platform text scale. Do not lock `textScaleFactor` to 1.0 to make a layout fit; fix the layout.
+- Respect the platform text scale. Do not disable it (`MediaQuery.withNoTextScaling`, or a fixed `TextScaler`) to make a layout fit; fix the layout.
 - Minimum touch target is 48x48 logical pixels.
 
 ## Performance
@@ -75,4 +80,4 @@ Widget, theming, and navigation conventions. Composes with `modules/dart/rules/d
 ## Platform channels and native
 
 - Prefer a maintained package over writing a platform channel. If you must write one, it lives behind a Dart interface exposed as a provider, so the rest of the app is testable without the native side.
-- Platform branching (`Platform.isIOS`) belongs in one place near the boundary, not scattered through widgets.
+- Platform branching (`defaultTargetPlatform` with `kIsWeb`) belongs in one place near the boundary, not scattered through widgets.

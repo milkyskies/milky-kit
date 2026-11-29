@@ -4,21 +4,18 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-domain = { path = "../../packages/domain" }
-application = { path = "../../packages/application" }
-infrastructure = { path = "../../packages/infrastructure" }
-
-axum = { version = "0.8", features = ["macros"] }
-tokio = { version = "1", features = ["full"] }
-tower-http = { version = "0.6", features = ["cors", "trace"] }
-utoipa = { version = "5", features = ["axum_extras"] }
-utoipa-swagger-ui = { version = "9", features = ["axum"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-dotenvy = "0.15"
-tracing = "0.1"
-tracing-subscriber = "0.3"
-sea-orm = { version = "1", features = ["runtime-tokio-rustls", "{{db_driver}}"] }
-chrono = { version = "0.4", features = ["serde"] }
-uuid = { version = "1", features = ["v4"] }
-anyhow = "1"
+anyhow = "1.0.105"
+application = { version = "0.1.0", path = "../../packages/application" }
+axum = "0.8.9"
+domain = { version = "0.1.0", path = "../../packages/domain" }
+dotenvy = "0.15.7"
+infrastructure = { version = "0.1.0", path = "../../packages/infrastructure" }
+sea-orm = "2.0.4"
+serde = { version = "1.0.229", features = ["derive"] }
+tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread"] }
+tower-http = { version = "0.7.1", features = ["cors", "trace"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+utoipa = { version = "6.0.0", features = ["axum_extras"] }
+utoipa-axum = "0.3.0"
+utoipa-swagger-ui = { version = "10.0.2", features = ["axum"] }
