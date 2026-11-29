@@ -9,5 +9,6 @@ name = "infrastructure"
 [dependencies]
 async-trait = "0.1.92"
 {{project_name}}-domain = { version = "0.1.0", path = "../domain" }
-sea-orm = { version = "2.0.4", features = ["sqlx-postgres", "runtime-tokio-rustls", "macros"] }
+sea-orm = { version = "2.0.4", default-features = false, features = ["sqlx-postgres", "runtime-tokio-rustls", "macros", "with-json", "with-rust_decimal", "with-uuid", "with-time", "stream"] }
 serde = { version = "1.0.229", features = ["derive"] }
+time = "0.3.55"

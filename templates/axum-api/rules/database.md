@@ -44,10 +44,12 @@ sea-orm-cli generate entity \
     --database-url "$DATABASE_URL" \
     --output-dir packages/infrastructure/src/db/entities \
     --with-serde both \
-    --date-time-crate chrono
+    --date-time-crate time
 ```
 
 Never edit the generated files. The generator writes `entities/mod.rs`, which is the one `mod.rs` the project keeps.
+
+Dates are `time::OffsetDateTime`, which entities spell `TimeDateTimeWithTimeZone`. Never add `chrono` or use SeaORM's `DateTimeWithTimeZone`: `chrono` is unmaintained (RUSTSEC-2026-0543). SeaORM 2.0.4 still pulls `chrono` in, so `osv-scanner.toml` ignores the advisory until the entry's `effectiveUntil` date.
 
 ## Repository pattern
 

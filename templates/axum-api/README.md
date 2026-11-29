@@ -98,7 +98,7 @@ sea-orm-cli generate entity \
     --database-url "$DATABASE_URL" \
     --output-dir packages/infrastructure/src/db/entities \
     --with-serde both \
-    --date-time-crate chrono
+    --date-time-crate time
 ```
 
 ## The discipline

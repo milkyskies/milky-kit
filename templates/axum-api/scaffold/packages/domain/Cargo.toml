@@ -8,5 +8,5 @@ name = "domain"
 
 [dependencies]
 async-trait = "0.1.92"
-chrono = "0.4.45"
 thiserror = "2.0.21"
+time = "0.3.55"

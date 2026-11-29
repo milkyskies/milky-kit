@@ -23,7 +23,7 @@ impl Post {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{DateTime, TimeDelta};
+    use time::{Duration, OffsetDateTime};
 
     use super::*;
 
@@ -33,8 +33,8 @@ mod tests {
             id: "post-1".to_string(),
             title: "Title".to_string(),
             body: "Body".to_string(),
-            created_at: DateTime::UNIX_EPOCH,
-            updated_at: DateTime::UNIX_EPOCH + TimeDelta::seconds(1),
+            created_at: OffsetDateTime::UNIX_EPOCH,
+            updated_at: OffsetDateTime::UNIX_EPOCH + Duration::SECOND,
         };
 
         assert!(post.is_edited());

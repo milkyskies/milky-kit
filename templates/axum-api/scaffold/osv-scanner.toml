@@ -1,0 +1,4 @@
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+effectiveUntil = 2027-05-30
+reason = "transitive through SeaORM 2.0.4; remove when SeaORM ships jiff or drops chrono"
