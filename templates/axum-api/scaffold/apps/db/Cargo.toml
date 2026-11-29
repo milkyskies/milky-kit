@@ -1,7 +1,10 @@
 [package]
-name = "db"
+name = "{{project_name}}-db"
 version = "0.1.0"
 edition = "2024"
+
+[lib]
+name = "db"
 
 [dependencies]
 anyhow = "1.0.105"

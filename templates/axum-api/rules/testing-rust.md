@@ -89,8 +89,8 @@ mod tests {
 Integration tests live in `apps/api/tests/`, because `apps/api` is the one crate that depends on every layer. Cargo discovers each `.rs` file directly under `tests/`. Test the use case against a real Postgres. Don't write isolated repository tests; testing the use case exercises the repository transitively.
 
 ```bash
-cargo add -p api --dev sqlx --features postgres,runtime-tokio,macros,migrate
-cargo add -p api --dev db --path apps/db
+cargo add -p <project>-api --dev sqlx --features postgres,runtime-tokio,macros,migrate
+cargo add -p <project>-api --dev <project>-db --path apps/db
 ```
 
 Keep the `sqlx` version on the same minor release as the one `sea-orm` depends on (`cargo tree -i sqlx`).
@@ -132,7 +132,7 @@ async fn created_post_can_be_read_back(pool: PgPool) {
 Drive the real router through `axum_test::TestServer`. The setup is the integration-tier setup plus two dev-dependencies:
 
 ```bash
-cargo add -p api --dev axum-test serde_json
+cargo add -p <project>-api --dev axum-test serde_json
 ```
 
 ```rust
@@ -169,7 +169,7 @@ async fn posting_a_post_returns_created(pool: PgPool) {
 
 ## Property tests
 
-Use `proptest` (`cargo add -p domain --dev proptest`) for functions with wide input spaces (parsers, serialization round-trips, state machines):
+Use `proptest` (`cargo add -p <project>-domain --dev proptest`) for functions with wide input spaces (parsers, serialization round-trips, state machines):
 
 ```rust
 use proptest::prelude::*;

@@ -32,7 +32,7 @@ The Rust counterpart to `effect-api` — same domain/use-case discipline, differ
 
 ## Workspace layout
 
-Each clean-architecture layer is its own crate; cross-layer dependencies are enforced at the Cargo workspace level (the `domain` crate has no dependency on `infrastructure`, etc.).
+Each clean-architecture layer is its own crate; cross-layer dependencies are enforced at the Cargo workspace level (the `domain` crate has no dependency on `infrastructure`, etc.). Each package is named `{{project_name}}-<directory>`, and `[lib] name` keeps the directory name, so code imports `domain::`.
 
 ```
 Cargo.toml                  Workspace manifest
@@ -84,8 +84,8 @@ Then, from the project root:
 ```bash
 cp .env.example .env
 docker compose up -d
-cargo run -p db -- migrate
-cargo run -p api
+mise run db:migrate
+mise run dev:api
 ```
 
 Open `http://localhost:3000/swagger-ui` for Swagger UI.
@@ -93,7 +93,7 @@ Open `http://localhost:3000/swagger-ui` for Swagger UI.
 After schema changes:
 
 ```bash
-cargo run -p db -- migrate
+mise run db:migrate
 sea-orm-cli generate entity \
     --database-url "$DATABASE_URL" \
     --output-dir packages/infrastructure/src/db/entities \

@@ -30,7 +30,7 @@ Register the migration in `src/migrator/mod.rs`.
 ### Step 3 — Apply the migration
 
 ```bash
-cargo run -p db -- migrate
+mise run db:migrate
 ```
 
 ### Step 4 — Regenerate entities
@@ -52,8 +52,8 @@ sea-orm-cli generate entity \
 ### Step 6 — Verify
 
 ```bash
-cargo check -p infrastructure
-cargo nextest run -p infrastructure
+cargo check -p <project>-infrastructure
+cargo nextest run -p <project>-infrastructure
 ```
 
 ## Modifying an existing table

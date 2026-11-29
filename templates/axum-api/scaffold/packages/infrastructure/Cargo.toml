@@ -1,10 +1,13 @@
 [package]
-name = "infrastructure"
+name = "{{project_name}}-infrastructure"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+name = "infrastructure"
+
 [dependencies]
 async-trait = "0.1.92"
-domain = { version = "0.1.0", path = "../domain" }
+{{project_name}}-domain = { version = "0.1.0", path = "../domain" }
 sea-orm = { version = "2.0.4", features = ["sqlx-postgres", "runtime-tokio-rustls", "macros"] }
 serde = { version = "1.0.229", features = ["derive"] }

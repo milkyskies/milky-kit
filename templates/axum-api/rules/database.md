@@ -26,14 +26,14 @@ Install the CLI at the same version as the `sea-orm` crate: `cargo install sea-o
 sea-orm-cli migrate generate -d apps/db <name>
 ```
 
-The command creates `apps/db/src/m<timestamp>_<name>.rs` and registers the migration in `apps/db/src/lib.rs`. Fill in the `up` and `down` methods, then apply with `cargo run -p db -- migrate`.
+The command creates `apps/db/src/m<timestamp>_<name>.rs` and registers the migration in `apps/db/src/lib.rs`. Fill in the `up` and `down` methods, then apply with `mise run db:migrate`.
 
 | Command | Effect |
 |---|---|
-| `cargo run -p db -- migrate` | Apply all pending migrations |
-| `cargo run -p db -- status` | Show which migrations are applied |
-| `cargo run -p db -- rollback` | Revert the last migration |
-| `cargo run -p db -- reset` | Drop every table, then apply all migrations |
+| `mise run db:migrate` | Apply all pending migrations |
+| `mise run db:status` | Show which migrations are applied |
+| `cargo run -p <project>-db -- rollback` | Revert the last migration |
+| `cargo run -p <project>-db -- reset` | Drop every table, then apply all migrations |
 
 ### Generating entities
 
