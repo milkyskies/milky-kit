@@ -18,13 +18,27 @@ impl SeaPostRepository {
     }
 }
 
-fn to_domain(model: posts::Model) -> Post {
-    Post {
-        id: model.id,
-        title: model.title,
-        body: model.body,
-        created_at: model.created_at.to_utc(),
-        updated_at: model.updated_at.to_utc(),
+impl From<posts::Model> for Post {
+    fn from(model: posts::Model) -> Self {
+        Self {
+            id: model.id,
+            title: model.title,
+            body: model.body,
+            created_at: model.created_at.to_utc(),
+            updated_at: model.updated_at.to_utc(),
+        }
+    }
+}
+
+impl From<&Post> for posts::ActiveModel {
+    fn from(post: &Post) -> Self {
+        Self {
+            id: Set(post.id.clone()),
+            title: Set(post.title.clone()),
+            body: Set(post.body.clone()),
+            created_at: Set(post.created_at.into()),
+            updated_at: Set(post.updated_at.into()),
+        }
     }
 }
 
@@ -49,7 +63,7 @@ impl PostRepository for SeaPostRepository {
             .await
             .map_err(to_repository_error)?;
 
-        Ok(models.into_iter().map(to_domain).collect())
+        Ok(models.into_iter().map(Post::from).collect())
     }
 
     async fn find_by_id(&self, id: &str) -> RepositoryResult<Post> {
@@ -57,39 +71,29 @@ impl PostRepository for SeaPostRepository {
             .one(&self.connection)
             .await
             .map_err(to_repository_error)?
-            .map(to_domain)
+            .map(Post::from)
             .ok_or_else(|| RepositoryError::NotFound(format!("post {id}")))
     }
 
     async fn create(&self, post: &Post) -> RepositoryResult<Post> {
-        let active_model = posts::ActiveModel {
-            id: Set(post.id.clone()),
-            title: Set(post.title.clone()),
-            body: Set(post.body.clone()),
-            created_at: Set(post.created_at.into()),
-            updated_at: Set(post.updated_at.into()),
-        };
-
-        active_model
+        posts::ActiveModel::from(post)
             .insert(&self.connection)
             .await
-            .map(to_domain)
+            .map(Post::from)
             .map_err(to_repository_error)
     }
 
     async fn update(&self, post: &Post) -> RepositoryResult<Post> {
         let active_model = posts::ActiveModel {
             id: Unchanged(post.id.clone()),
-            title: Set(post.title.clone()),
-            body: Set(post.body.clone()),
             created_at: NotSet,
-            updated_at: Set(post.updated_at.into()),
+            ..post.into()
         };
 
         active_model
             .update(&self.connection)
             .await
-            .map(to_domain)
+            .map(Post::from)
             .map_err(to_repository_error)
     }
 

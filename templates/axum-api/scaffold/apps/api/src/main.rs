@@ -1,18 +1,10 @@
-mod config;
-mod presentation;
-
-use config::Config;
+use api::AppState;
+use api::config::Config;
+use api::presentation::routes::app_router;
 use infrastructure::db::connection::connect;
-use presentation::routes::app_router;
-use sea_orm::DatabaseConnection;
 use tower_http::cors::CorsLayer;
 use tower_http::trace::TraceLayer;
 use tracing_subscriber::EnvFilter;
-
-#[derive(Clone)]
-pub struct AppState {
-    pub db: DatabaseConnection,
-}
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {

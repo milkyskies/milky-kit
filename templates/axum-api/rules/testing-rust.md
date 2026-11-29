@@ -6,118 +6,179 @@ paths:
 
 # Rust testing conventions
 
-This file is the Rust-specific tool layer for `modules/core/rules/testing.md`. Read that first for when a test is worth writing and the three tiers. Anything below is Rust-flavor — `cargo test`, `proptest`, `sqlx`, `tokio::test`.
+This file is the Rust-specific tool layer for `modules/core/rules/testing.md`. Read that first for when a test is worth writing and the three tiers. Anything below is Rust-flavor — `cargo nextest`, `proptest`, `sqlx::test`, `tokio::test`.
 
 ## Domain-tier tests
 
-All no-I/O tests live inline in the source file via `#[cfg(test)] mod tests`. This covers pure functions on entities, domain services, and use cases with stubbed repositories.
+All no-I/O tests live inline in the source file via `#[cfg(test)] mod tests`. This covers pure functions on models, domain services, and use cases with stubbed repositories.
 
-Pure functions on entities (`src/domain/models/<resource>.rs`):
+Pure functions on models (`packages/domain/src/models/<resource>.rs`):
 
 ```rust
-pub fn is_published(post: &Post) -> bool { ... }
+impl Post {
+    pub fn is_edited(&self) -> bool {
+        self.updated_at > self.created_at
+    }
+}
 
 #[cfg(test)]
 mod tests {
+    use chrono::{DateTime, TimeDelta};
+
     use super::*;
 
     #[test]
-    fn POST_001_is_not_published_without_published_at() {
-        let post = Post { published_at: None, ..Default::default() };
-        assert!(!is_published(&post));
+    fn post_changed_after_creation_counts_as_edited() {
+        let post = Post {
+            id: "post-1".to_string(),
+            title: "Title".to_string(),
+            body: "Body".to_string(),
+            created_at: DateTime::UNIX_EPOCH,
+            updated_at: DateTime::UNIX_EPOCH + TimeDelta::seconds(1),
+        };
+
+        assert!(post.is_edited());
     }
 }
 ```
 
-Domain services (`src/domain/services/<concept>.rs`): same `#[cfg(test)] mod tests` pattern at the bottom of the source file.
+Domain services (`packages/domain/src/services/<concept>.rs`): same `#[cfg(test)] mod tests` pattern at the bottom of the source file.
 
-Use cases with stubbed repositories (`src/application/use_case/<verb>_<resource>.rs`):
+Use cases with stubbed repositories (`packages/application/src/use_case/<verb>_<resource>.rs`). The crate needs `async-trait` and `tokio` (features `macros`, `rt`) as dev-dependencies; the scaffold ships both.
 
 ```rust
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::domain::repositories::PostRepository;
+    use async_trait::async_trait;
 
-    struct StubPostRepository;
-    impl PostRepository for StubPostRepository {
-        async fn create(&self, input: NewPost) -> Result<Post, DbError> {
-            Ok(Post { id: "p_test".into(), ..input.into() })
+    use super::*;
+
+    struct EchoPostRepository;
+
+    #[async_trait]
+    impl PostRepository for EchoPostRepository {
+        async fn create(&self, post: &Post) -> RepositoryResult<Post> {
+            Ok(post.clone())
         }
-        // ... stub the rest
+
+        // Stub every other trait method with `unimplemented!()`.
     }
 
     #[tokio::test]
-    async fn POST_001_creates_post_with_generated_id() {
-        let repo = StubPostRepository;
-        let post = create_post(&repo, CreatePostInput { ... }).await.unwrap();
-        assert_eq!(post.id, "p_test");
+    async fn new_post_has_never_been_edited() {
+        let input = CreatePostInput {
+            title: "Title".to_string(),
+            body: "Body".to_string(),
+        };
+
+        let post = create_post(&EchoPostRepository, input)
+            .await
+            .expect("the stub repository never fails");
+
+        assert_eq!(post.created_at, post.updated_at);
     }
 }
 ```
 
 - `#[tokio::test]` for async, `#[test]` for sync. Group related tests in the same `mod tests`. One `use super::*` at the top.
-- Stub repositories by impl'ing the trait inline. No mocking library required — the trait abstraction makes hand-rolled stubs trivial.
+- Stub repositories by impl'ing the trait inline. No mocking library required: the trait abstraction makes hand-rolled stubs trivial.
+- Test names are `snake_case` sentences about behaviour. `mise run check` builds with `-D warnings`, so an upper-case prefix fails the `non_snake_case` lint.
 
 ## Integration-tier tests
 
-`tests/` directory at the crate root (not under `src/`). Test the use case end-to-end against a real Postgres test DB. Don't write isolated repository tests; testing the use case exercises the repo transitively.
+Integration tests live in `apps/api/tests/`, because `apps/api` is the one crate that depends on every layer. Cargo discovers each `.rs` file directly under `tests/`. Test the use case against a real Postgres. Don't write isolated repository tests; testing the use case exercises the repository transitively.
+
+```bash
+cargo add -p api --dev sqlx --features postgres,runtime-tokio,macros,migrate
+cargo add -p api --dev db --path apps/db
+```
+
+Keep the `sqlx` version on the same minor release as the one `sea-orm` depends on (`cargo tree -i sqlx`).
 
 ```rust
-// tests/create_post_integration.rs
-use my_crate::application::use_case::create_post;
-use my_crate::infrastructure::db::{PostRepository, make_db_pool};
+// apps/api/tests/create_post.rs
+use application::use_case::create_post::{CreatePostInput, create_post};
+use db::{Migrator, MigratorTrait};
+use domain::repositories::post_repository::PostRepository;
+use infrastructure::db::repositories::post_repository::SeaPostRepository;
+use sea_orm::SqlxPostgresConnector;
+use sqlx::PgPool;
 
-#[sqlx::test]
-async fn POST_005_persists_post_with_published_at(pool: sqlx::PgPool) {
-    let repo = PostRepository::new(pool);
-    let post = create_post(&repo, CreatePostInput {
-        title: "Hello".into(),
-        published_at: Some(Utc::now()),
-        ..Default::default()
-    }).await.unwrap();
+#[sqlx::test(migrations = false)]
+async fn created_post_can_be_read_back(pool: PgPool) {
+    let connection = SqlxPostgresConnector::from_sqlx_postgres_pool(pool);
+    Migrator::up(&connection, None)
+        .await
+        .expect("migrations apply to an empty database");
+    let repository = SeaPostRepository::new(connection);
+    let input = CreatePostInput {
+        title: "Title".to_string(),
+        body: "Body".to_string(),
+    };
 
-    let fetched = repo.find_by_id(&post.id).await.unwrap().unwrap();
-    assert!(fetched.is_published());
+    let created = create_post(&repository, input).await.expect("create");
+    let stored = repository.find_by_id(&created.id).await.expect("find");
+
+    assert_eq!(stored.title, "Title");
 }
 ```
 
-- `#[sqlx::test]` provides a fresh test database per test via `sqlx-cli` migrations. Wipes between tests automatically.
-- For SeaORM: equivalent fixture macro or a `setup_test_db()` helper that rolls back at the end.
-- One file per use case (`tests/create_post_integration.rs`, `tests/checkout_order_integration.rs`).
-- Cargo auto-discovers anything under `tests/` as integration tests when you run `cargo test`.
+- `#[sqlx::test]` creates a fresh database for each test on the server in `DATABASE_URL`, so tests run in parallel. The database role needs permission to create databases.
+- `migrations = false` turns off sqlx's own migration runner. `Migrator::up` applies the SeaORM migrations instead.
+- One file per use case (`create_post.rs`, `checkout_order.rs`).
 
 ## E2E-tier tests (opt-in)
 
-Same `tests/` dir, against the running Axum app:
+Drive the real router through `axum_test::TestServer`. The setup is the integration-tier setup plus two dev-dependencies:
+
+```bash
+cargo add -p api --dev axum-test serde_json
+```
 
 ```rust
-// tests/posts_e2e.rs
-#[tokio::test]
-async fn POST_007_create_then_get_post() {
-    let app = test_app().await;
-    let create_resp = app.post("/posts").json(&...).send().await;
-    assert_eq!(create_resp.status(), 201);
-    // ...
+// apps/api/tests/posts_e2e.rs
+use api::AppState;
+use api::presentation::routes::app_router;
+use axum::http::StatusCode;
+use axum_test::TestServer;
+use db::{Migrator, MigratorTrait};
+use sea_orm::SqlxPostgresConnector;
+use serde_json::json;
+use sqlx::PgPool;
+
+#[sqlx::test(migrations = false)]
+async fn posting_a_post_returns_created(pool: PgPool) {
+    let db = SqlxPostgresConnector::from_sqlx_postgres_pool(pool);
+    Migrator::up(&db, None)
+        .await
+        .expect("migrations apply to an empty database");
+    let server = TestServer::new(app_router(AppState { db }));
+
+    let response = server
+        .post("/api/posts")
+        .json(&json!({ "title": "Title", "body": "Body" }))
+        .await;
+
+    response.assert_status(StatusCode::CREATED);
 }
 ```
 
-- Spin up the Axum app via `axum_test::TestServer` or `reqwest::Client` against a `tokio::spawn`'d server bound to port 0.
+- `TestServer::new` panics when the server cannot start. `TestServer::try_new` returns the error instead.
 - One file per resource or per user flow.
 - Only add when the wire matters separately from the use case.
 
 ## Property tests
 
-Use `proptest` for functions with wide input spaces (parsers, serialization round-trips, state machines):
+Use `proptest` (`cargo add -p domain --dev proptest`) for functions with wide input spaces (parsers, serialization round-trips, state machines):
 
 ```rust
 use proptest::prelude::*;
 
 proptest! {
     #[test]
-    fn money_addition_is_commutative(a: i64, b: i64) {
-        let x = Money::cents(a);
-        let y = Money::cents(b);
+    fn money_addition_is_commutative(a: i32, b: i32) {
+        let x = Money::cents(a.into());
+        let y = Money::cents(b.into());
         prop_assert_eq!(x + y, y + x);
     }
 }
@@ -128,7 +189,6 @@ Add when a domain-tier test feels like it's only covering the happy path.
 ## Keep tests fast
 
 - No network in domain-tier tests. External clients go through trait abstractions; stub the trait.
-- No `std::thread::sleep`. Use `tokio::time::pause()` for time-dependent logic (`tokio::time::advance(d)` moves the test clock).
+- No `std::thread::sleep`. Use `#[tokio::test(start_paused = true)]` for time-dependent logic, and `tokio::time::advance(duration)` to move the test clock. Both need tokio's `test-util` feature as a dev-dependency.
 - `cargo test --release` for property tests that are slow under default optimization; default profile is fine otherwise.
-- `cargo nextest run` for parallelism + better output.
-
+- `cargo nextest run` for parallelism and better output. `mise run check` uses it, so install it once with `cargo install --locked cargo-nextest`.
