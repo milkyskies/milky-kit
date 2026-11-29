@@ -39,9 +39,9 @@ Report findings briefly. Then ask which modules to apply.
 
 2. **Which paradigm/adapter rules apply**. Offer per detected stack:
    - **Effect-TS projects**: always offer `modules/effect/rules/effect.md` (paradigm + clean architecture). Additionally offer the adapter rules that match what the project does:
-     - `modules/effect-http/rules/effect-http.md` if the project uses `@effect/platform` HttpApi (or plans to).
+     - `modules/effect-http/rules/effect-http.md` if the project uses `HttpApi` from `effect/http-api` (or plans to).
      - `modules/effect-mcp/rules/effect-mcp.md` if the project exposes MCP tools (or plans to).
-     - `modules/effect-sql/rules/effect-sql.md` if the project uses `@effect/sql-drizzle` / `@effect/sql-pg` (or plans to).
+     - `modules/effect-sql/rules/effect-sql.md` if the project uses `drizzle-orm/effect-*` over an `@effect/sql-*` client, such as `@effect/sql-pg` (or plans to).
      - A Matrix bot, CLI, or worker that uses Effect picks `effect` + whichever infrastructure modules apply. Project-specific presentation adapters (e.g. `presentation/matrix/`) are owned by the project, not the kit.
    - **Hono projects**: offer the `hono-api` template's rules.
    - **React / Axum / Bun-scripts**: offer those templates' rules.
