@@ -82,7 +82,7 @@ pnpm install
 # variant-specific DB bring-up:
 #   d1:       wrangler d1 create {{project_name}}
 #   neon:     create branch at console.neon.tech, set DATABASE_URL
-#   supabase: docker compose up -d  (local Postgres)
+#   supabase: docker compose up -d --wait  (local Postgres)
 pnpm --filter '{{app_name}}' db:migrate
 pnpm --filter '{{app_name}}' dev
 ```
