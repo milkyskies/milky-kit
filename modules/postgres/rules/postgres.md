@@ -2,99 +2,56 @@
 paths:
   - "**/db/**/*.ts"
   - "**/db/**/*.rs"
-  - "drizzle.config.ts"
+  - "**/drizzle/**"
+  - "**/drizzle.config.ts"
   - "docker-compose.yml"
 ---
 
-# Postgres + Effect
+# Postgres
 
-This module ships `docker-compose.yml` for a local Postgres instance and mise tasks for db lifecycle. For Effect-TS projects (`templates/effect-api`), use `@effect/sql-pg` and `@effect/sql-drizzle` for the runtime layer.
+This module ships a root `docker-compose.yml` for a local Postgres and the mise tasks for the database lifecycle. The query runtime belongs to the template's own rules: `effect-sql.md` for Effect projects, `hono-patterns.md` for Hono.
 
-## Local Postgres via docker-compose
+## Local Postgres
 
-`docker-compose up -d` starts the local instance. `mise run db:up` is the wrapped version. The `.env.db` file ships sane defaults (`postgres://postgres:postgres@localhost:5432/dev`).
+- `mise run db:up` runs `docker compose up -d --wait` and returns when the server accepts connections.
+- `mise run db:reset` deletes the volume, starts a fresh server, runs `db:migrate`, then runs `db:seed` if the project defines one.
+- `mise run db:migrate` runs the `db:migrate` script of every workspace package that has one.
+- The image is `pgvector/pgvector:pg18`. Postgres 18 images mount the volume at `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
+- User, password and database name all default to the project name, so the local URL is `postgres://<project>:<project>@localhost:5432/<project>`.
+- Override `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` or `POSTGRES_PORT` in a `.env` file next to `docker-compose.yml`. Change the app's `DATABASE_URL` to match.
 
-## Effect runtime: `@effect/sql-pg` + `@effect/sql-drizzle`
+## Vector columns
 
-```ts
-import { PgClient } from "@effect/sql-pg"
-import { DrizzleDb } from "@effect/sql-drizzle/Pg"
-import { Config, Layer } from "effect"
-
-export const SqlLive = PgClient.layer({
-  url: Config.redacted("DATABASE_URL"),
-})
-
-export const DbLive = DrizzleDb.layer.pipe(Layer.provide(SqlLive))
-```
-
-Repositories take `DrizzleDb` from `R` (Context.Tag) and use Drizzle queries — these return Effects, not Promises:
-
-```ts
-const findById = (id: string) =>
-  Effect.gen(function* () {
-    const db = yield* DrizzleDb
-    return yield* db.select().from(postsTable).where(eq(postsTable.id, id)).pipe(
-      Effect.map((rows) => Option.fromNullable(rows[0])),
-      Effect.map(Option.map(fromRow)),
-    )
-  })
-```
-
-## Transactions
-
-Multi-statement writes go through `SqlClient.withTransaction`:
-
-```ts
-const transfer = (from: AccountId, to: AccountId, amount: Money) =>
-  Effect.gen(function* () {
-    yield* debit(from, amount)
-    yield* credit(to, amount)
-  }).pipe(SqlClient.withTransaction)
-```
-
-Atomic, composable, and the transaction Effect carries the `SqlError` channel automatically.
-
-## Connection lifecycle
-
-`PgClient.layer` is `Layer.scoped` under the hood — the connection pool is acquired when the layer is built and released when the scope closes. For a typical HTTP server, that's "at app startup" → "at app shutdown." Per-request connection acquire is handled by the pool internally; you don't write middleware to do it.
+The image carries the `vector` extension. A migration enables it with `CREATE EXTENSION IF NOT EXISTS vector;`. `drizzle-orm/effect-postgres` 1.0.0-rc.6 throws on reading a `vector` column, so an Effect project reads vectors through plain `sql` statements.
 
 ## Migrations
 
-`drizzle-kit` is the migration runner (CLI, runtime-agnostic):
+`drizzle-kit generate` writes migrations from `schema.ts`. The schema is the single source of truth.
 
-```bash
-mise run db:migrate    # apply pending migrations
-mise run db:status     # show what's applied vs pending
-```
+### Parallel branches, drizzle-kit 1.0
 
-Migration files live under `apps/api/drizzle/migrations/` (or wherever `drizzle.config.ts` points). The query runtime (`@effect/sql-drizzle`) reads the same Drizzle schema that `drizzle-kit` generates migrations from — single source of truth.
+drizzle-kit 1.0 writes one folder per migration: `<timestamp>_<name>/migration.sql` plus `snapshot.json`. Run `pnpm exec drizzle-kit check` (or `bun run drizzle-kit check`) from the app directory after merging main.
 
-### Parallel branches: resolving a migration collision
+- `check` passes when the two branches changed unrelated things. Keep both folders.
+- `check` reports a conflict when the two branches changed the same thing. Delete the folder your branch added, run `db:generate`, and re-apply your hand edits.
+- Do not run `drizzle-kit generate --fix-conflicts` once main's migration has run on a shared database. The flag deletes the folders of both branches.
 
-Every `drizzle-kit generate` writes three files: the `NNNN_name.sql`, a `meta/NNNN_snapshot.json` whose `prevId` points at the previous snapshot, and an entry appended to the shared `meta/_journal.json`. The snapshot `prevId` chain and the journal are linear structures rebuilt from "what main looked like when I branched," so two branches that each add a migration off the same base will collide on all three — not just the filename. This is inherent to snapshot-based tools; a timestamp `prefix` removes the filename clash but the journal and snapshot chain still fork, so it does not avoid this recipe.
+### Parallel branches, drizzle-kit 0.31
 
-Never hand-merge `_journal.json` or a `*_snapshot.json`. Regenerate them from the merged schema:
+drizzle-kit 0.31 writes `NNNN_name.sql`, `meta/NNNN_snapshot.json` and an entry in the shared `meta/_journal.json`. Two branches that each add a migration off the same base collide in `meta/`. Never hand-merge `_journal.json` or a snapshot.
 
-1. `git merge origin/main`. The `.sql` files coexist; the two meta files conflict.
-2. Take main's meta wholesale: `git checkout origin/main -- apps/api/drizzle/migrations/meta/`. Main never had your journal entry, so this drops it.
-3. Delete your now-orphaned migration: `rm apps/api/drizzle/migrations/NNNN_yours.sql` (and its `meta/NNNN_snapshot.json` if the checkout left one behind).
-4. Regenerate from `apps/api`: `pnpm db:generate`. It reads the merged `schema.ts` and writes a fresh migration at the next free index, with a correct `prevId` and journal entry.
-5. Re-apply any hand-edits `generate` cannot infer — backfills, data moves, and the add-nullable/backfill/`SET NOT NULL` sequence for a `NOT NULL` column on a non-empty table (see below).
-6. Reset the test database and run the suite so the migration is proven to apply from scratch: `mise run db:reset` then the integration tests.
+1. `git merge origin/main`.
+2. Take main's meta folder whole: `git checkout origin/main -- apps/api/drizzle/migrations/meta/`.
+3. Delete the `.sql` file your branch added, plus any snapshot in `meta/` that main does not have.
+4. Run `db:generate` from the app directory. drizzle-kit writes a fresh migration at the next free index.
+5. Re-apply the hand edits that `generate` cannot infer, such as backfills and data moves.
+6. Run `mise run db:reset` to prove the migrations apply from scratch.
 
-Also watch for the **semantic** conflict git merges cleanly: if main added a row or fixture that constructs a domain type and your branch added a required field to that type, the merge is textually clean but type-broken. `pnpm typecheck` catches it; tests that do not typecheck will not.
+Git can merge two branches cleanly and still leave a type error: main adds a fixture for a type, and your branch adds a required field to the same type. Run the typecheck after the merge.
 
-### Adding a `NOT NULL` column to a non-empty table
+### Adding a `NOT NULL` column to a table with rows
 
-`drizzle-kit generate` emits `ADD COLUMN ... NOT NULL`, which aborts on any existing row. Either give the column a `.default(...)` in `schema.ts` (the generator then emits `ADD COLUMN ... DEFAULT x NOT NULL`, safe in one statement), or, when you do not want a lingering default, hand-edit the generated SQL into three steps: add the column nullable, `UPDATE` to backfill, then `ALTER COLUMN ... SET NOT NULL`.
+`drizzle-kit generate` emits `ADD COLUMN ... NOT NULL`, which fails on a table with rows. Pick one fix:
 
-## Hyperdrive / Workers Postgres
-
-For Workers deploys via Hyperdrive: `PgClient.layer({ url: Config.string("HYPERDRIVE_CONNECTION_STRING") })`. The pool's lifecycle is per-isolate; layers compose the same way.
-
-## Don't
-
-- Don't `Effect.tryPromise(() => db.select()...)`. Drizzle through `@effect/sql-drizzle` returns Effects natively.
-- Don't read `process.env.DATABASE_URL` directly — use `Config.redacted("DATABASE_URL")`.
-- Don't share a Drizzle client across processes; the Layer handles that.
+- Give the column a `.default(...)` in `schema.ts`. The generated statement carries the default and runs in one step.
+- Edit the generated SQL into three steps: add the column as nullable, `UPDATE` to backfill, then `ALTER COLUMN ... SET NOT NULL`.

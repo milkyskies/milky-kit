@@ -4,7 +4,7 @@
 		"db:migrate": "drizzle-kit migrate"
 	},
 	"dependencies": {
-		"@neondatabase/serverless": "^1.2.0",
+		"@neondatabase/serverless": "^1.2.2",
 		"drizzle-orm": "^0.45.4"
 	},
 	"devDependencies": {

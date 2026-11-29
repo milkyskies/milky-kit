@@ -1,29 +1,23 @@
-import { SqlClient } from "@effect/sql"
-import { PgDrizzle } from "@effect/sql-drizzle/Pg"
+import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Context, Data, Effect, Layer, Schema } from "effect"
+import { SqlClient } from "effect/sql"
 import { jobsTable } from "./jobs-schema"
 
-// Self-contained error so the queue doesn't couple to a particular repository.
 export class QueueError extends Data.TaggedError("QueueError")<{ readonly cause: unknown }> {}
-
-// A claimed unit of work. `payload` is jsonb — genuinely unknown until the handler
-// decodes it with Schema (the rule is "decode at the boundary").
-export type ClaimedJob = {
-	readonly id: bigint
-	readonly type: string
-	readonly payload: unknown
-}
 
 // Retries before a job is parked as `failed`.
 const MAX_ATTEMPTS = 3
 
+// `payload` is jsonb, so it stays unknown until the job's handler decodes it.
 const ClaimedRow = Schema.Struct({
-	id: Schema.BigInt,
+	id: Schema.BigIntFromString,
 	type: Schema.String,
 	payload: Schema.Unknown,
 })
 
-export class JobQueue extends Context.Tag("JobQueue")<
+export type ClaimedJob = typeof ClaimedRow.Type
+
+export class JobQueue extends Context.Service<
 	JobQueue,
 	{
 		readonly enqueue: (type: string, payload: unknown) => Effect.Effect<void, QueueError>
@@ -33,12 +27,12 @@ export class JobQueue extends Context.Tag("JobQueue")<
 		// Re-queue for retry until attempts exhaust, then park as `failed`.
 		readonly fail: (id: bigint, error: string) => Effect.Effect<void, QueueError>
 	}
->() {}
+>()("JobQueue") {}
 
 export const JobQueueLive = Layer.effect(
 	JobQueue,
 	Effect.gen(function* () {
-		const db = yield* PgDrizzle
+		const db = yield* makeWithDefaults()
 		const sql = yield* SqlClient.SqlClient
 
 		const wrap = <A, R>(effect: Effect.Effect<A, unknown, R>): Effect.Effect<A, QueueError, R> =>
@@ -49,7 +43,7 @@ export const JobQueueLive = Layer.effect(
 
 		const claim = (limit: number) =>
 			wrap(
-				sql<{ readonly id: string; readonly type: string; readonly payload: unknown }>`
+				sql`
 					UPDATE jobs
 					SET status = 'processing', claimed_at = now(), updated_at = now()
 					WHERE id IN (
@@ -61,7 +55,7 @@ export const JobQueueLive = Layer.effect(
 						FOR UPDATE SKIP LOCKED
 					)
 					RETURNING id::text AS id, type, payload
-				`.pipe(Effect.flatMap(Schema.decodeUnknown(Schema.Array(ClaimedRow)))),
+				`.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(ClaimedRow)))),
 			)
 
 		const complete = (id: bigint) =>

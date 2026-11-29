@@ -30,24 +30,37 @@ src/                                  (or apps/<app>/src/)
 - New agent-shaped operation → new use case, not a special MCP-only handler.
 
   ```ts
-  import { Effect, Schema } from "effect"
+  import { Effect } from "effect"
   import { Tool, Toolkit } from "effect/ai"
 
   const GetPostTool = Tool.make("GetPost", {
     description: "Get a single post by id",
     parameters: GetPostInput,
     success: Post,
-    dependencies: [PostRepository],
+    failure: PostNotFound,
   })
 
   export const PostsToolkit = Toolkit.make(GetPostTool)
 
-  export const PostsToolHandlersLive = PostsToolkit.toLayer({
-    GetPost: (input) => getPost(input).pipe(Effect.orDie),
-  })
+  export const PostsToolHandlersLive = PostsToolkit.toLayer(
+    Effect.gen(function* () {
+      const services = yield* Effect.context<PostRepository>()
+
+      return {
+        GetPost: (input) =>
+          getPost(input).pipe(
+            Effect.catchTag("DbError", (error) => Effect.die(error)),
+            Effect.provide(services),
+          ),
+      }
+    }),
+  )
   ```
 
-- `dependencies` lists the services a tool's handler needs, so they surface as requirements on the handler layer and get provided once at the composition root.
+## App-wide services and per-request services
+
+- **Capture app-wide services when the handler layer is built.** Pass `toLayer` an `Effect.gen`, take the services with `Effect.context<...>()`, and `Effect.provide(services)` on each handler. The services then surface as requirements of the handler layer, and the composition root provides them once.
+- **A tool's `dependencies` field is for per-request services only**, such as the current user. Effect carries each one as an `McpRequest` requirement that MCP middleware or the transport must provide. A repository listed in `dependencies` fails to typecheck at the composition root.
 
 ## Tool handlers are shims
 
@@ -56,8 +69,8 @@ src/                                  (or apps/<app>/src/)
 
 ## Server composition
 
-- The MCP server is a `Layer` like everything else. Register toolkits with `McpServer.toolkit(Toolkit)`, merge them, and provide a transport layer.
-- Every transport takes a `protocols` array of adapters from `McpProtocol`. Pick the version deliberately, for example `McpProtocol.v2025_11_25`. `McpProtocol.v2026_07_28` is stateless and needed for `layerHttpRequestScoped`.
+- The MCP server is a `Layer` like everything else. Register toolkits with `McpServer.toolkit(Toolkit)`, merge them, and pass the merged layer to the transport as `registrations`. The transport builds the registrations before it answers the first request.
+- Every transport takes a `protocols` array of adapters from `McpProtocol`. Pick the version deliberately, for example `McpProtocol.v2025_11_25`. `McpProtocol.v2026_07_28` is stateless, and `layerHttpRequestScoped` accepts only stateless protocols.
 
   ```ts
   import { BunStdio } from "@effect/platform-bun"
@@ -70,18 +83,20 @@ src/                                  (or apps/<app>/src/)
     protocols: [McpProtocol.v2025_11_25],
   } as const
 
-  export const McpServerHttpLive = McpToolkitsLive.pipe(
-    Layer.provide(McpServer.layerHttp({ ...SERVER_INFO, path: "/mcp" })),
-  )
+  export const McpServerHttpLive = McpServer.layerHttp({
+    ...SERVER_INFO,
+    path: "/mcp",
+    registrations: McpToolkitsLive,
+  })
 
-  export const McpServerStdioLive = McpToolkitsLive.pipe(
-    Layer.provide(McpServer.layerStdio(SERVER_INFO)),
-    Layer.provide(BunStdio.layer),
-  )
+  export const McpServerStdioLive = McpServer.layerStdio({
+    ...SERVER_INFO,
+    registrations: McpToolkitsLive,
+  }).pipe(Layer.provide(BunStdio.layer))
   ```
 
 - `layerHttp` needs an `HttpRouter`, so merge it into the same `HttpRouter.serve(...)` call as the REST routes. It rejects requests with an `Origin` header unless the origin appears in `allowedOrigins`. It installs no authentication; add that in the surrounding router.
-- `layerStdio` needs `Stdio` (`BunStdio.layer`, or the Node equivalent). Stdout is the protocol wire, so the stdio entry point runs in its own process (`main-mcp.ts`) with no stdout logger.
+- `layerStdio` needs `Stdio` (`BunStdio.layer`, or the Node equivalent). Stdout is the protocol wire and the default logger writes to stdout, so the stdio entry point (`main-mcp.ts`) provides `Layer.succeed(Logger.LogToStderr, true)`.
 - On Cloudflare Workers use `McpServer.layerHttpRequestScoped` with a stateless protocol, because a Worker has no process to hold a shared server.
 
 ## Tool success shape

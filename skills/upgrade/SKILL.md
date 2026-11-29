@@ -121,7 +121,7 @@ Run this when `.claude/rules.manifest` lists `workflow.md` but not `workflow-bra
 - **User-customized scaffold files** — `biome.json` may have project-specific ignores, `package.json` may have unrelated deps. Always diff before overwriting.
 - **CLAUDE.md project-specific section** — the `## Project-specific` section is owned by the project. Never touch it.
 - **Symlink target moves** — when a kit module gets renamed (e.g. `modules/hono` → `templates/hono-api`), the project's `.claude/rules/` symlinks point at the old path and break silently. Catch and retarget (or re-retrofit).
-- **Deps with breaking changes** — when the kit bumps a major version of a shared dep (`@effect/platform 0.x` → `0.x+1` with API changes), don't just run `pnpm update`. Tell the user, link to the upstream migration notes, let them schedule the work.
+- **Deps with breaking changes** — when the kit bumps a major version of a shared dep (`effect` 4 → 5 with API changes), don't just run `pnpm update`. Tell the user, link to the upstream migration notes, let them schedule the work.
 
 ## Refuse to do
 

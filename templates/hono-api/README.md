@@ -11,7 +11,7 @@ Designed for the cases where Effect's full Layer / Context machinery is overkill
 | HTTP server | ✓ | Hono on Cloudflare Workers (`runtime: workers`) or Bun (`runtime: bun`) |
 | RPC client (typed) | ✓ | Hono's `hc<AppType>` — types flow from server to consumer |
 | OpenAPI client | ✓ (variant) | `api_style: openapi` variant uses zod-OpenAPI + orval |
-| Postgres | ✓ (variants: neon, supabase) | Drizzle + drizzle-kit |
+| Postgres | ✓ (variants: neon, supabase) | Drizzle + drizzle-kit; the supabase variant connects with node-postgres through Hyperdrive |
 | No database | ✓ (variant: none) | no Drizzle, no migrations, no repositories; a status route stands in for the Post example |
 | D1 (SQLite on Workers) | ✓ (variant: d1) | Drizzle + Wrangler |
 | Firebase auth | ✓ (variant) | `auth: firebase` |
@@ -71,7 +71,7 @@ apps/{{app_name}}/
 └── .env.example            runtime: bun
 ```
 
-With `db: none` the `domain/repositories/`, `infrastructure/db/`, `presentation/dto/` and `drizzle/` paths do not exist, and `presentation/middleware/repositories.ts` is gone. The layer split still holds: `domain/models/service-status.ts` → `application/use-case/get-status.ts` → `presentation/routes/status-routes.ts`. With `runtime: bun` a `Dockerfile` and `.dockerignore` land at the project root.
+With `db: none` the `domain/repositories/`, `infrastructure/db/`, `presentation/dto/` and `drizzle/` paths do not exist, `presentation/middleware/repositories.ts` is gone, and `presentation/middleware/start-time.ts` records the start time. The layer split still holds: `domain/models/service-status.ts` → `application/use-case/get-status.ts` → `presentation/routes/status-routes.ts`. With `runtime: bun` a `Dockerfile` and `.dockerignore` land at the project root.
 
 ## First-run
 
@@ -82,7 +82,7 @@ pnpm install
 # variant-specific DB bring-up:
 #   d1:       wrangler d1 create {{project_name}}
 #   neon:     create branch at console.neon.tech, set DATABASE_URL
-#   supabase: docker compose up -d  (local Postgres)
+#   supabase: docker compose up -d --wait  (local Postgres)
 pnpm --filter '{{app_name}}' db:migrate
 pnpm --filter '{{app_name}}' dev
 ```

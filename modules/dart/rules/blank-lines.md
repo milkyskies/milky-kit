@@ -8,7 +8,7 @@ paths:
 
 Use blank lines to separate the *phases* of a function: setup → validate → work → return. Reading top-to-bottom should feel like reading a paragraph, not a wall of text.
 
-`dart format` does not enforce this — it preserves whatever you write and never inserts or strips blank lines inside a body. So the rule is on you (and on agents writing code in this project).
+`dart format` does not enforce this. It keeps a single blank line between statements, collapses a longer run to one, removes blank lines at the start and end of a block, and never adds the phase breaks these rules ask for. So the rule is on you (and on agents writing code in this project).
 
 ## Rules
 
@@ -18,7 +18,7 @@ Use blank lines to separate the *phases* of a function: setup → validate → w
 4. **Blank line between groups of single-line statements that do different things** — assignments → side effects → return.
 5. **No blank line between consecutive variable declarations** that compute related values — they group as one "declaration block".
 6. **No blank line between chained calls / sequential operations** that conceptually do one thing.
-7. **Blank line between the `import` block and the first declaration** (this is already standard, and `dart format` will not do it for you).
+7. **Blank line between the `import` block and the first declaration** (`dart format` inserts this one).
 
 ## Examples
 
@@ -110,4 +110,4 @@ Watches group → derived value → guard → return. Each phase gets its own pa
 
 ## Why no formatter enforcement
 
-`dart format` is deliberately opinionated about line breaking and deliberately silent about blank lines: it normalises indentation, wrapping, and trailing commas, but treats vertical whitespace inside a body as authorial intent and preserves it. That means blank lines you add are durable and will not be reformatted away. If mechanical enforcement is ever needed, a custom lint via `custom_lint` is the escape hatch, but the convention is meant to be held by the writer.
+`dart format` is deliberately opinionated about line breaking and leaves phase breaks to the writer: it normalises indentation, wrapping, and trailing commas, and keeps a single blank line you put between two statements. If mechanical enforcement is ever needed, an analyzer plugin (`analysis_server_plugin`) is the escape hatch, but the convention is meant to be held by the writer.

@@ -2,7 +2,13 @@ packages:
   - "apps/*"
   - "packages/*"
 
-# These settings used to live under the `pnpm` key in package.json. pnpm 11 stopped reading that key and reports it only as a warning during install, so anything left there is silently ignored. Keep them in this file.
+# Every pnpm setting lives in this file. Since pnpm 11, a project `.npmrc` supplies only registry, credential and network keys, and the `pnpm` key in package.json is not read.
+
+# Refuse to install on a Node version outside `engines.node` in package.json.
+engineStrict: true
+
+# Refuse any version published less than this many minutes ago (1440 is 24 hours), because a compromised release is usually detected and unpublished within hours. For an urgent patch, list the package under `minimumReleaseAgeExclude` with the reason, and remove the entry once the window has passed.
+minimumReleaseAge: 1440
 
 # Packages allowed to run install scripts. pnpm disables preinstall/install/postinstall by default; only what is listed here as true may run them. pnpm 11 replaced onlyBuiltDependencies with this map and ignores the old key. Each entry fetches or compiles a native binary and is useless without it. Adding to this list requires a PR.
 allowBuilds:
@@ -14,6 +20,11 @@ allowBuilds:
   # The Firebase web SDK pulls both in. pnpm 11 fails the install until each install script has a verdict, and the web SDK works with neither: @firebase/util's script only fills in Firebase App Hosting defaults, and protobufjs's only prints a version warning.
   "@firebase/util": false
   protobufjs: false
+
+# What a dependency may do beyond installing its files. drizzle-kit ships AI agent skills, which pnpm holds for approval until they are allowed or denied here.
+permissions:
+  drizzle-kit:
+    skills: false
 
 # Refuse install if a package's trust level decreased from a prior version, for example a version that previously shipped provenance and no longer does. Catches the common compromise pattern where an attacker republishes from a stolen account without the original publisher's signing setup.
 trustPolicy: no-downgrade
@@ -27,5 +38,5 @@ blockExoticSubdeps: true
 
 # Pins transitive dep versions across the whole graph. Use when a vulnerability is identified in a transitive dep that direct deps have not patched yet. Every pin gets a comment naming the advisory, and is removed once upstream catches up, because a stale override locks you out of legitimate version bumps. See .claude/rules/pnpm-security.md.
 overrides:
-  # GHSA-gv7w-rqvm-qjhr - esbuild < 0.28.1 has a dev-server request smuggling flaw. wrangler and tsx (via drizzle-kit) pull esbuild 0.28 on their own, and this floor keeps older transitive copies from resolving below the fix.
+  # GHSA-gv7w-rqvm-qjhr - esbuild < 0.28.1 has a dev-server request smuggling flaw. drizzle-kit 0.31 asks for esbuild 0.25 directly and 0.18 through @esbuild-kit/esm-loader, and this floor lifts both to a fixed release.
   esbuild: "^0.28.1"

@@ -39,9 +39,9 @@ Report findings briefly. Then ask which modules to apply.
 
 2. **Which paradigm/adapter rules apply**. Offer per detected stack:
    - **Effect-TS projects**: always offer `modules/effect/rules/effect.md` (paradigm + clean architecture). Additionally offer the adapter rules that match what the project does:
-     - `modules/effect-http/rules/effect-http.md` if the project uses `@effect/platform` HttpApi (or plans to).
+     - `modules/effect-http/rules/effect-http.md` if the project uses `HttpApi` from `effect/http-api` (or plans to).
      - `modules/effect-mcp/rules/effect-mcp.md` if the project exposes MCP tools (or plans to).
-     - `modules/effect-sql/rules/effect-sql.md` if the project uses `@effect/sql-drizzle` / `@effect/sql-pg` (or plans to).
+     - `modules/effect-sql/rules/effect-sql.md` if the project uses `drizzle-orm/effect-*` over an `@effect/sql-*` client, such as `@effect/sql-pg` (or plans to).
      - A Matrix bot, CLI, or worker that uses Effect picks `effect` + whichever infrastructure modules apply. Project-specific presentation adapters (e.g. `presentation/matrix/`) are owned by the project, not the kit.
    - **Hono projects**: offer the `hono-api` template's rules.
    - **React / Axum / Bun-scripts**: offer those templates' rules.
@@ -122,7 +122,7 @@ Report findings briefly. Then ask which modules to apply.
    - For `biome.json`: replace with `{ "$schema": "...", "extends": ["@milkyskies/biome-config/biome.json"] }`, preserving any project-specific `files.includes` patterns from the old config.
    - For `tsconfig.json`: only update `extends` if the project doesn't already extend something the user cares about.
    - For `.github/workflows/*.yml`: skip if file exists; show diff and ask if they want to replace.
-   - For `.github/dependabot.yml` (ships with the `security` module): if missing, copy and prune ecosystem blocks the project doesn't use (no `package.json` anywhere → strip `npm` block; no `Cargo.toml` anywhere → strip `cargo` block; `github-actions` always stays). If present, leave it alone — the user owns it.
+   - For `.github/dependabot.yml` (ships with the `security` module): if missing, copy and prune ecosystem blocks the project doesn't use (no `package.json` anywhere → strip the `npm` and `bun` blocks; a bun project → strip `npm`; a pnpm or npm project → strip `bun`; no `Cargo.toml` anywhere → strip `cargo`; `github-actions` always stays). If present, leave it alone — the user owns it.
    - For `_<name>` underscore-prefixed config files (e.g. `_biome.json`): strip the leading underscore at the destination. Same as the `new` skill — the underscore exists in scaffold form only, never in consumed projects.
    - For `.github/scripts/setup-labels.sh`: skip if present.
    - For `CLAUDE.md`: if missing, copy `~/.claude/kit/modules/core/scaffold/CLAUDE.md` (the minimal one) into the project. If present, leave it alone — rules now load from `.claude/rules/` symlinks, so any existing `@`-ref list in CLAUDE.md becomes redundant but harmless; suggest cleaning it up only if the user asks.

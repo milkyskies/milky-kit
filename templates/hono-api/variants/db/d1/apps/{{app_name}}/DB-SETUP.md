@@ -57,12 +57,12 @@ pnpm deploy
 
 ## Limits to know
 
-| | D1 free tier | D1 paid |
-|---|---|---|
-| Storage | 5 GB | up to 50 GB / DB |
-| Reads | 5M / day | 25B / mo, then $0.001 / 1K |
-| Writes | 100K / day | 50M / mo, then $1 / 1M |
-| Max DB size | 10 GB | 10 GB |
+|             | D1 free tier | D1 paid                    |
+| ----------- | ------------ | -------------------------- |
+| Storage     | 5 GB         | up to 50 GB / DB           |
+| Reads       | 5M / day     | 25B / mo, then $0.001 / 1K |
+| Writes      | 100K / day   | 50M / mo, then $1 / 1M     |
+| Max DB size | 10 GB        | 10 GB                      |
 
 D1 is single-writer with replicated reads at the edge. Strongly consistent within a region; eventually consistent across regions (~ms).
 

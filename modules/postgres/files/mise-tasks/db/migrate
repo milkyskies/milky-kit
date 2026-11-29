@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if [ -f "pnpm-lock.yaml" ]; then
-	pnpm -r db:migrate --if-present
+	pnpm -r --if-present run db:migrate
 elif [ -f "bun.lock" ] || [ -f "bun.lockb" ]; then
 	# bun lacks a clean --if-present; probe each apps/* and packages/*
 	# package.json for a db:migrate script and run only the matches.

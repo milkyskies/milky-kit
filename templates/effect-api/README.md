@@ -28,12 +28,14 @@ Paradigm-complete Effect-TS API. The most capable template in milky-kit — sche
 - **Effect**: 4.x. `effect/http`, `effect/http-api`, `effect/sql`, and `effect/ai` ship inside the `effect` package.
 - **Language**: TypeScript with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`
 - **HTTP**: `effect/http-api`'s `HttpApi`
-- **DB**: Postgres + Drizzle (schema), `drizzle-orm/effect-postgres` over `@effect/sql-pg` (runtime), `drizzle-kit` (migrations). `drizzle-orm` and `drizzle-kit` are pinned exactly to `1.0.0-rc.5-5935859`.
+- **DB**: Postgres + Drizzle (schema), `drizzle-orm/effect-postgres` over `@effect/sql-pg` (runtime), `drizzle-kit` (migrations). `drizzle-orm` and `drizzle-kit` are pinned exactly to `1.0.0-rc.6`.
 - **MCP**: `effect/ai` `McpServer` + `Toolkit`
 - **Test**: `vitest` + `@effect/vitest`, run under Bun
 - **Lint**: `@biomejs/biome` extending `@milkyskies/biome-config`
 
 ## Directory layout
+
+The local Postgres `docker-compose.yml` sits at the project root and comes from `modules/postgres`.
 
 ```
 apps/{{app_name}}/
@@ -64,7 +66,6 @@ apps/{{app_name}}/
 │   ├── main.ts             HTTP entry (BunRuntime.runMain)
 │   └── main-mcp.ts         MCP entry (separate; stdio competes with logs)
 ├── drizzle/migrations/     drizzle-kit output
-├── docker-compose.yml      Local Postgres
 ├── drizzle.config.ts
 ├── biome.json              extends @milkyskies/biome-config
 ├── package.json
@@ -76,14 +77,12 @@ apps/{{app_name}}/
 
 ```bash
 pnpm install
-docker compose up -d
+docker compose up -d --wait
 pnpm --filter '{{app_name}}' db:migrate
 pnpm --filter '{{app_name}}' dev
 ```
 
 Then `http://localhost:3000/api/docs` for the Scalar API docs.
-
-Effect 4.0.4 is newer than pnpm's default `minimumReleaseAge` cooldown allows on its first day. If `pnpm install` refuses it, add `effect@4.0.4`, `@effect/platform-bun@4.0.4`, `@effect/sql-pg@4.0.4`, and `@effect/vitest@4.0.4` to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` and remove the entries once the cooldown has passed.
 
 ## MCP setup (Claude Code)
 

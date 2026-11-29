@@ -16,7 +16,7 @@ Files (`src/infrastructure/queue/`):
 
 ## Wire it up
 
-1. **Register the schema + generate the migration.** Add the jobs schema to your
+1. **Register the schema + generate the migration.** From the app directory, add the jobs schema to your
    `drizzle.config.ts` (make `schema` an array), then generate:
 
    ```ts
@@ -25,20 +25,23 @@ Files (`src/infrastructure/queue/`):
    ```
 
    ```sh
-   bun db:generate && bun db:migrate
+   bun run db:generate && bun run db:migrate
    ```
 
-2. **Run the worker** — merge it into your composition root and provide `JobQueue`:
+2. **Run the worker** — merge it into your composition root and provide `JobQueueLive`:
 
    ```ts
    // app-live.ts
    import { Layer } from "effect"
-   import { JobQueueLive } from "@/infrastructure/queue/job-queue"
-   import { JobWorkerLive } from "@/infrastructure/queue/job-worker"
+   import { JobQueueLive } from "./infrastructure/queue/job-queue"
+   import { JobWorkerLive } from "./infrastructure/queue/job-worker"
 
    export const AppLive = Layer.mergeAll(HttpServerLive, JobWorkerLive).pipe(
      Layer.provide(JobQueueLive),
-     // ...existing provides (PgDrizzle.layer, SqlLive, ...)
+     Layer.provide(PostRepositoryLive),
+     Layer.provide(IdGeneratorLive),
+     Layer.provide(SqlLive),
+     Layer.provide(LoggerLive),
    )
    ```
 

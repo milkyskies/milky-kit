@@ -39,7 +39,7 @@ src/                                  (or apps/<app>/src/)
       success: Schema.Array(Post),
     }),
     HttpApiEndpoint.get("getPost", "/posts/:id", {
-      params: { id: Schema.String },
+      params: { id: PostId },
       success: Post,
       error: PostNotFound.pipe(HttpApiSchema.status(404)),
     }),
@@ -52,6 +52,7 @@ src/                                  (or apps/<app>/src/)
   export class Api extends HttpApi.make("api").add(PostsGroup).prefix("/api") {}
   ```
 
+- Type a path or query parameter with the schema the column accepts, such as `PostId = Schema.String.check(Schema.isUUID())`. A value that fails the schema answers 400. With a bare `Schema.String`, Postgres fails the query and the client gets 500.
 - Declare error classes with `Schema.TaggedError` so they double as the endpoint error schema. `HttpApiSchema.status(404)` sets the status code on the schema.
 - Handlers return Effects. Errors declared on the endpoint map automatically to HTTP responses — no `error-handler.ts` middleware.
 - Services come from `R` via Layers. Per-request scoping is the platform's job, not the framework's.

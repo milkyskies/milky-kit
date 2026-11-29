@@ -12,7 +12,7 @@ A **template** is a complete paradigm choice for a project. Each template owns i
 
 | Template | Stack | Headline capabilities |
 |---|---|---|
-| `templates/effect-api` | TS + Effect + `@effect/platform` + `@effect/sql-drizzle` + Postgres | HttpApi-driven server, auto-generated OpenAPI + Swagger, typed `HttpApiClient`, MCP server (`@effect/ai`), typed error channel, Schema-everywhere boundaries, Layer/Context DI, `@effect/vitest` |
+| `templates/effect-api` | TS + Effect 4 (`effect/http-api`, `effect/ai`) + Drizzle + Postgres | HttpApi-driven server, auto-generated OpenAPI + Scalar docs page, typed `HttpApiClient`, MCP server, typed error channel, Schema-everywhere boundaries, Layer/Context DI, `@effect/vitest` |
 | `templates/hono-api` | TS + Hono + Drizzle + Effect (flavored) | Hono RPC, Zod-OpenAPI (manual), middleware DI, Workers deploy |
 | `templates/react-spa` | TS + React + TanStack Router/Query + Vite | Suspense-first data fetching, file-based routing, UI variants |
 | `templates/axum-api` | Rust + Axum + SeaORM + Postgres | Clean-architecture domain split, typed Result errors, OpenAPI via utoipa |
@@ -27,16 +27,16 @@ A **module** is one orthogonal concern that composes cleanly with any template. 
 | `modules/core` | General rules, comments, config/env conventions, worktree mise tasks |
 | `modules/ts` | Paradigm-neutral TypeScript conventions, blank-lines style |
 | `modules/effect` | Effect-TS paradigm + universal clean architecture (domain/application/infrastructure/presentation). Use for any Effect project regardless of inbound protocol. |
-| `modules/effect-http` | `@effect/platform` HttpApi + Swagger + typed client + outbound HttpClient. Composes with `effect`. |
-| `modules/effect-mcp` | `@effect/ai` McpServer adapter. Composes with `effect`. |
-| `modules/effect-sql` | `@effect/sql-drizzle` + `@effect/sql-pg` repository pattern. Composes with `effect` + a DB module. |
+| `modules/effect-http` | `effect/http-api` HttpApi + docs page + typed client + outbound HttpClient. Composes with `effect`. |
+| `modules/effect-mcp` | `effect/ai` McpServer adapter. Composes with `effect`. |
+| `modules/effect-sql` | Drizzle's native Effect drivers (`drizzle-orm/effect-*`) repository pattern. Composes with `effect` + a DB module. |
 | `modules/ci` | GitHub Actions workflow + per-package script enforcement |
 | `modules/security` | OSV-Scanner, zizmor, pinned actions, GitHub-context shell-injection prevention |
-| `modules/pnpm` | pnpm workspace config + pnpm-specific supply-chain controls (cooldown, safe-chain, trust policy, onlyBuiltDependencies) |
+| `modules/pnpm` | pnpm workspace config + pnpm-specific supply-chain controls (cooldown, safe-chain, trust policy, install-script allowlist) |
 | `modules/bun` | Bun workspace + Bun-specific security notes (with honest gaps) |
 | `modules/frontdesk` | The frontdesk worker contract (`frontdesk.md`), the `## frontdesk` section template, and the `frontdesk` state program workers use to claim, park, finish and fail an issue |
 | `modules/issues` | Label set, `setup-labels.sh`, and the issue-tracking agent rule file (plain `gh`, stage labels) |
-| `modules/postgres` | docker-compose Postgres + Effect-flavored `@effect/sql-pg` notes |
+| `modules/postgres` | docker-compose Postgres, `mise run db:*` tasks and migration notes |
 | `modules/sqlite` | local SQLite scaffold |
 | `modules/release-please` | GitHub Actions release pipeline + Trusted Publishing OIDC (variants: npm publish / tag-only) |
 

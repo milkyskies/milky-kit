@@ -5,7 +5,7 @@ Hono + Cloudflare Workers + D1 + Drizzle.
 ## First-time setup
 
 ```bash
-cd apps/api
+cd apps/{{app_name}}
 pnpm install
 
 # Generate the initial migration from src/infrastructure/db/schema.ts
@@ -24,14 +24,14 @@ pnpm dev
 
 ## Common tasks
 
-| Task | Command |
-|---|---|
-| Start dev server | `pnpm dev` (or `mise run dev:api` from repo root) |
-| Regenerate migration from schema | `pnpm db:generate` |
-| Apply migrations locally | `pnpm db:migrate:local` |
-| Apply migrations to remote D1 | `pnpm db:migrate:remote` |
-| Regenerate Cloudflare binding types | `pnpm cf-typegen` |
-| Deploy to Cloudflare | `pnpm deploy` |
+| Task                                | Command                                           |
+| ----------------------------------- | ------------------------------------------------- |
+| Start dev server                    | `pnpm dev` (or `mise run dev:api` from repo root) |
+| Regenerate migration from schema    | `pnpm db:generate`                                |
+| Apply migrations locally            | `pnpm db:migrate:local`                           |
+| Apply migrations to remote D1       | `pnpm db:migrate:remote`                          |
+| Regenerate Cloudflare binding types | `pnpm cf-typegen`                                 |
+| Deploy to Cloudflare                | `pnpm deploy`                                     |
 
 ## Layer layout
 

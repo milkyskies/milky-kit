@@ -1,11 +1,13 @@
 import { Hono } from "hono"
 import { getStatus } from "../../application/use-case/get-status"
 import type { Bindings } from "../../infrastructure/env"
+import type { StartTimeVariables } from "../middleware/start-time"
 
-// Module scope, so the clock starts when the process (or Workers isolate) loads.
-const startedAt = new Date()
+export const statusRoutes = new Hono<{ Bindings: Bindings; Variables: StartTimeVariables }>().get(
+	"/api/status",
+	(context) => {
+		const { status, uptimeSeconds } = getStatus(context.var.startedAt, new Date())
 
-export const statusRoutes = new Hono<{ Bindings: Bindings }>().get("/api/status", (context) => {
-	const { status, uptimeSeconds } = getStatus(startedAt, new Date())
-	return context.json({ status, uptimeSeconds })
-})
+		return context.json({ status, uptimeSeconds })
+	},
+)

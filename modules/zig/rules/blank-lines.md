@@ -8,7 +8,7 @@ paths:
 
 Use blank lines to separate the *phases* of a function: setup -> validate -> work -> return. Reading top-to-bottom should feel like reading a paragraph, not a wall of text.
 
-`zig fmt` does not enforce this — it preserves whatever you write. So the rule is on you (and on agents writing code in this project).
+`zig fmt` does not enforce this. It keeps a single blank line between statements, collapses a longer run to one, and drops blank lines at the start and end of a block. So the rule is on you (and on agents writing code in this project).
 
 ## Rules
 
@@ -33,7 +33,7 @@ fn spawnAgent(world: *World, allocator: Allocator, spec: AgentSpec) !Entity {
     const agent = try allocator.create(Agent);
     errdefer allocator.destroy(agent);
     agent.* = .{ .id = id, .pos = pos, .needs = Needs.initial() };
-    world.register(agent);
+    try world.register(agent);
     return id;
 }
 ```
@@ -57,7 +57,7 @@ fn spawnAgent(world: *World, allocator: Allocator, spec: AgentSpec) !Entity {
         .needs = Needs.initial(),
     };
 
-    world.register(agent);
+    try world.register(agent);
 
     return id;
 }
@@ -67,7 +67,12 @@ Declarations group -> guards -> allocation -> initialization -> side effect -> r
 
 ## Edge cases / non-rules
 
-- **Single-expression function** stays tight — no blank line for `fn isAdult(age: u8) bool { return age >= 18; }`.
+- **Single-statement function** stays tight, with no blank line inside the body:
+	```zig
+	fn isAdult(age: u8) bool {
+		return age >= 18;
+	}
+	```
 - **Sequential declarations** that compute related values stay grouped (no blank lines between them):
 	```zig
 	const now = clock.now();

@@ -20,9 +20,7 @@ export const errorHandler: ErrorHandler = (error, context) => {
 		return context.json(mapped.value.body, mapped.value.status)
 	}
 
-	// Drizzle / postgres-js wrap the real failure in a `cause` chain.
-	// `console.error(error)` alone prints only the top-level message,
-	// hiding the diagnostic text we actually need. Walk the chain.
+	// Drizzle wraps the driver's failure in a `cause` chain, and `console.error(error)` alone prints only the top-level message.
 	console.error("[unhandled]", error)
 	let cursor: unknown = error instanceof Error ? error.cause : undefined
 	let depth = 0

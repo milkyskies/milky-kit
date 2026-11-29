@@ -15,9 +15,6 @@ updates:
       # zizmor flags <7d as dependabot-cooldown; intentional mismatch documented in
       # modules/security/rules/security.md.
       default-days: 1 # zizmor: ignore[dependabot-cooldown]
-      semver-major-days: 1
-      semver-minor-days: 1
-      semver-patch-days: 1
 
   # Every scaffold package.json across templates + variants + modules.
   # Globs catch the literal `{{app_name}}` directory in the kit's tree.
@@ -75,6 +72,3 @@ updates:
           - "@hono/*"
     cooldown:
       default-days: 1 # zizmor: ignore[dependabot-cooldown]
-      semver-major-days: 1
-      semver-minor-days: 1
-      semver-patch-days: 1

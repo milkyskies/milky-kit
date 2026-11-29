@@ -10,7 +10,7 @@ This rule is the paradigm core + the universal clean-architecture layout for eve
 
 ## Effect 4
 
-This kit targets Effect 4 (`effect@^4.0.4`). Every example in the effect rules uses Effect 4 names, so older tutorials and training data will mislead. Check a name against `node_modules/effect/dist/*.d.ts` before using it.
+This kit targets Effect 4 (`effect@^4.1.7`). Every example in the effect rules uses Effect 4 names, so older tutorials and training data will mislead. Check a name against `node_modules/effect/dist/*.d.ts` before using it.
 
 The packages `@effect/platform` and `@effect/sql` no longer exist as separate packages: their code lives in `effect` and imports from `effect/http`, `effect/http-api`, and `effect/sql`. Driver packages stay separate and share the `effect` version: `@effect/sql-pg`, `@effect/sql-d1`, `@effect/platform-bun`, `@effect/platform-node`, `@effect/vitest`.
 
@@ -211,6 +211,7 @@ const authsEqual = (a: AuthState, b: AuthState) => Equal.equals(a, b)
   ```
 
 - Secrets go through `Config.Redacted` so they cannot be printed or logged by accident. Unwrap with `Redacted.value(secret)` only at the exact call site that needs the raw value.
+- `Config.LogLevel` accepts the capitalised names only (`Info`, `Debug`, `Warn`). `LOG_LEVEL=info` fails the boot.
 - Config reads are Effects; failures are typed `ConfigError`s and surface at app boot.
 
 ## Concurrency
@@ -224,7 +225,7 @@ const authsEqual = (a: AuthState, b: AuthState) => Equal.equals(a, b)
 
 ## Retries and scheduling
 
-- Wrap flaky external calls with `Effect.retry(Schedule.exponential("200 millis").pipe(Schedule.jittered, Schedule.recurs(3)))`. Tune to the call. No hand-rolled retry loops, no bare `setTimeout`.
+- Wrap flaky external calls with `Effect.retry(Schedule.exponential("200 millis").pipe(Schedule.jittered, Schedule.upTo({ times: 3 })))`. Tune to the call. No hand-rolled retry loops, no bare `setTimeout`.
 - `Schedule` also powers cron-like and rate-limited workloads.
 
 ## Logging and tracing
@@ -237,7 +238,7 @@ const authsEqual = (a: AuthState, b: AuthState) => Equal.equals(a, b)
 
 When to write a test and the three tiers live in `modules/core/rules/testing.md`. Below is the Effect-flavor tool layer for the universal tiers; adapter modules (`effect-http`, `effect-mcp`) add their own E2E patterns.
 
-- Tests use `@effect/vitest`. Replace `it` / `test` with `it.effect` or `it.live` (both run with a `Scope`, so `it.scoped` no longer exists) — test bodies are Effects, assertions compose with the system under test.
+- Tests use `@effect/vitest`. Replace `it` / `test` with `it.effect` or `it.live` (both run with a `Scope`, so there is no scoped variant; Vitest's own `it.scoped` is a fixture helper) — test bodies are Effects, assertions compose with the system under test.
 - **Run vitest under Bun**: the `test` script is `bunx --bun vitest run`, not plain `vitest run`. effect-api runs on Bun (`@effect/platform-bun`), so its tests must too — vitest's default Node workers throw `ReferenceError: Bun is not defined` the moment a test exercises a Bun-only platform API (e.g. `HttpServerResponse.file`). Running tests on the production runtime also keeps them honest.
 - **Domain tier** (`domain/models/*.test.ts`, `domain/services/*.test.ts`, `application/use-case/*.test.ts`): no real I/O. Build a `Layer.mergeAll(StubPostRepository, StubIdGenerator, ...)` per test or per `describe` block. Provide it via `Effect.provide(TestLive)` on the test body. Required for every use case — non-negotiable.
 - **Integration tier** (`tests/integration/`): provide the real infrastructure Layer (e.g. `SqlLive` against a fresh test database) and exercise use cases through it. Each infrastructure module describes its own setup.

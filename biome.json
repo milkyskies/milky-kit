@@ -1,5 +1,5 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.4.15/schema.json",
+	"$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
 	"extends": ["@milkyskies/biome-config/biome.json"],
 	"plugins": ["./node_modules/@milkyskies/biome-config/plugins/no-as-cast.grit"],
 	"files": {
@@ -13,6 +13,9 @@
 			"!**/drizzle/migrations",
 			"!**/_biome.json",
 			"!**/*.html",
+			"!**/*.md",
+			"!**/*.yml",
+			"!**/*.yaml",
 			"!.github",
 			"!.claude",
 			"!.claude-plugin",

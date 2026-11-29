@@ -14,15 +14,15 @@
 	},
 	"dependencies": {
 		"date-fns": "^4.4.0",
-		"effect": "^4.0.4",
-		"hono": "^4.13.13",
+		"effect": "^4.1.7",
+		"hono": "^4.13.23",
 		"nanoid": "^6.0.2"
 	},
 	"devDependencies": {
 		"@{{project_name}}/tsconfig": "workspace:*",
-		"@biomejs/biome": "^2.5.15",
+		"@biomejs/biome": "^2.6.9",
 		"@milkyskies/biome-config": "^0.1.2",
 		"typescript": "^7.0.2",
-		"vitest": "^5.0.4"
+		"vitest": "^5.1.2"
 	}
 }

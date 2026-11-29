@@ -14,7 +14,7 @@ User says any of: "scaffold a new project", "set up an Effect API", "new milky-k
 ## Inputs to gather (use AskUserQuestion, not free-form chat)
 
 1. **Template** — which paradigm? Options pulled from `~/.claude/kit/templates/`:
-   - `effect-api` — TS + Effect + @effect/platform + Postgres + Drizzle + MCP
+   - `effect-api` — TS + Effect 4 (`effect/http-api`, `effect/ai`) + Postgres (`@effect/sql-pg`) + Drizzle + MCP
    - `hono-api` — TS + Hono + Drizzle + Effect-flavored
    - `react-spa` — TS + React + TanStack + Vite
    - `axum-api` — Rust + Axum + SeaORM + Postgres
@@ -55,8 +55,9 @@ User says any of: "scaffold a new project", "set up an Effect API", "new milky-k
 
 5. **Apply composable module scaffolds.** For each chosen module in `~/.claude/kit/modules/<name>/scaffold/`, copy files into the project root (or wherever the module's `module.toml` says). Same merge rules: JSON merge, others overwrite.
 
-5a. **Prune `dependabot.yml` ecosystem blocks** based on what the project actually uses. The security module's `.github/dependabot.yml` ships `github-actions`, `npm`, and `cargo` blocks; strip the ones that don't apply:
-   - No `package.json` anywhere in the scaffolded project (Rust-only `axum-api` without a web app) → remove the `npm` block.
+5a. **Prune `dependabot.yml` ecosystem blocks** based on what the project actually uses. The security module's `.github/dependabot.yml` ships `github-actions`, `npm`, `bun`, and `cargo` blocks; strip the ones that don't apply:
+   - No `package.json` anywhere in the scaffolded project (Rust-only `axum-api` without a web app) → remove the `npm` and `bun` blocks.
+   - The project uses `bun` → remove the `npm` block. The project uses `pnpm` → remove the `bun` block.
    - No `Cargo.toml` anywhere → remove the `cargo` block.
    - `github-actions` block always stays.
 
@@ -101,7 +102,7 @@ User says any of: "scaffold a new project", "set up an Effect API", "new milky-k
    - `@.claude/rules/cards.md` — how an agent asks the user a decision
    - `@.claude/rules/working-habits.md` — habits learned from mistakes (check main, re-merge, stop a hunt)
    - `@.claude/rules/effect.md` — Effect-TS paradigm + universal clean architecture
-   - `@.claude/rules/effect-http.md` — `@effect/platform` HttpApi adapter
+   - `@.claude/rules/effect-http.md` — `effect/http-api` HttpApi adapter
    - …
    ```
 

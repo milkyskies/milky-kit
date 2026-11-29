@@ -1,6 +1,6 @@
 [tools]
 bun = "1"
-node = "24"
+node = "26"
 
 [tasks.lint]
 description = "Lint scaffold + variant TS with biome"

@@ -1,6 +1,6 @@
 # templates/bun-scripts
 
-Personal-scale Bun + TypeScript project for one-off scripts. No build step, no workspace, no monorepo — `bun run scripts/foo.ts` and you're running.
+Personal-scale Bun + TypeScript project for one-off scripts. No build step — `bun run src/scripts/foo.ts` and you're running.
 
 Made for the use case where you need a script with type checking and a sane lint pass but don't want the overhead of a full app template.
 
@@ -14,7 +14,7 @@ Made for the use case where you need a script with type checking and a sane lint
 | Tests | ✓ | `bun test` (Jest-compatible) |
 | Lint + format | ✓ | `@biomejs/biome` extending `@milkyskies/biome-config` |
 | Typecheck | ✓ | `tsc --noEmit` |
-| Workspace / monorepo | ✗ | by design — use a real template if you need this |
+| Monorepo | ✗ | one app in a Bun workspace; use a real template if you need more |
 | HTTP server | ✗ | use `effect-api` or `hono-api` |
 
 ## Stack
@@ -27,22 +27,26 @@ Made for the use case where you need a script with type checking and a sane lint
 ## Directory layout
 
 ```
+package.json              Bun workspace root (from modules/bun)
+bunfig.toml               24-hour release-age cooldown (from modules/bun)
 apps/{{app_name}}/
 ├── src/
 │   ├── health.test.ts    Dummy test so `bun test` is green from day one
-│   └── <your scripts>.ts Whatever scripts you need
+│   ├── scripts/          Entry points, one per file
+│   └── lib/              Shared helpers, imported as `@/lib/*`
 ├── biome.json            extends @milkyskies/biome-config
 ├── package.json
 └── tsconfig.json
 ```
 
-There's no `apps/<app>/dist/` or build output — Bun runs `.ts` directly.
+There's no `dist/` or build output — Bun runs `.ts` directly.
 
 ## First-run
 
 ```bash
 bun install
-bun run scripts/<your-script>.ts
+cd apps/{{app_name}}
+bun run src/scripts/hello.ts
 ```
 
 Run the test runner:
@@ -71,4 +75,4 @@ bun run check     # all three
 - You need an HTTP server → `hono-api` or `effect-api`
 - You need a frontend → `react-spa`
 - You need a Rust runtime → `axum-api`
-- You have multiple apps that share code → any of the above (they support workspaces)
+- You have multiple apps that share code → any of the above (they support several apps)
