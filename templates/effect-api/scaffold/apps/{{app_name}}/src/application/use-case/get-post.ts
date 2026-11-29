@@ -1,10 +1,10 @@
 import { Effect, Option, Schema } from "effect"
-import type { Post } from "../../domain/models/post"
+import { type Post, PostId } from "../../domain/models/post"
 import { PostNotFound } from "../../domain/models/post-not-found"
 import { type DbError, PostRepository } from "../../domain/repositories/post-repository"
 
 export const GetPostInput = Schema.Struct({
-	id: Schema.String,
+	id: PostId,
 })
 export type GetPostInput = typeof GetPostInput.Type
 

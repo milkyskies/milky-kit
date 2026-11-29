@@ -35,11 +35,13 @@ The layer split is unchanged; the repository pieces are absent.
 
 - No `domain/repositories/`, no `infrastructure/db/`, no `presentation/middleware/repositories.ts`, no `presentation/dto/` unless a route needs wire types.
 - Use cases take whatever they need as parameters: a clock, an HTTP client, a function. `getStatus(startedAt, now)` takes both dates, so the test needs no fake.
+- `presentation/middleware/start-time.ts` takes the start time from the first request and puts it on `context.var.startedAt`.
 
 ## Bun runtime
 
 - `src/main.ts` calls `Bun.serve` and passes `readBindings(process.env)` as the second argument of `app.fetch`, so `context.env` holds the same `Bindings` shape that Workers fills from `wrangler.jsonc`. Add every new variable to `Bindings` and to `readBindings`.
 - Tests import from `vitest` and run under `bun test`, which maps that import to its own runner.
+- `src/main.ts` handles `SIGTERM` with `await server.stop()` and then exits. A container's PID 1 ignores a signal that has no handler. Close any resource you add, such as a connection pool, after `server.stop()` resolves.
 - `AppType` and `createApiClient` come from the same files in both runtimes, so a web app imports `@<project>/api/client` unchanged.
 
 ## Domain models
@@ -53,24 +55,27 @@ The layer split is unchanged; the repository pieces are absent.
 ## Database handle
 
 - Built **once per request** in `infrastructure/db/database.ts`. Repositories take this handle as input — they never construct their own client.
-- Why: a single Hono request can touch multiple repositories. Each repo creating its own postgres-js / Neon / drizzle client per request burns connections and wastes setup work. One shared `Database` per request fixes that.
+- Why: a single Hono request can touch multiple repositories. Each repo creating its own node-postgres / Neon / drizzle client per request burns connections and wastes setup work. One shared `Database` per request fixes that.
 
   ```typescript
-  // infrastructure/db/database.ts (supabase variant: Hyperdrive + postgres.js)
-  import { type PostgresJsDatabase, drizzle } from "drizzle-orm/postgres-js"
-  import postgres from "postgres"
+  // infrastructure/db/database.ts (supabase variant: Hyperdrive + node-postgres)
+  import { type NodePgDatabase, drizzle } from "drizzle-orm/node-postgres"
+  import { Pool } from "pg"
   import type { Bindings } from "../env"
 
-  export type Database = PostgresJsDatabase
+  export type Database = NodePgDatabase
 
   export const makeDatabase = (env: Bindings): Database => {
-    const sql = postgres(env.HYPERDRIVE.connectionString, { max: 5, fetch_types: false })
+    const pool = new Pool({ connectionString: env.HYPERDRIVE.connectionString, max: 5 })
 
-    return drizzle(sql)
+    pool.on("error", (error) => console.error("[database] idle connection failed", error))
+
+    return drizzle(pool)
   }
   ```
 
-- Keep prepared statements on with Hyperdrive. Never pass `prepare: false`: Hyperdrive does not reliably serve postgres.js without prepared statements.
+- Use node-postgres (`pg`) with Hyperdrive. Cloudflare recommends `pg`, and Cloudflare's Drizzle guide calls Drizzle over Postgres.js unsupported through Hyperdrive.
+- Never create a pool or a client at module scope. Workers refuses to reuse a socket across requests.
 - The `Bindings` type lives in `infrastructure/env.ts`. Each db variant adds its own keys in `infrastructure/env-db.ts` (`{ DB: D1Database }`, `{ DATABASE_URL: string }` or `{ HYPERDRIVE: Hyperdrive }`).
 - The `repositoriesMiddleware` (in `presentation/middleware/repositories.ts`) calls `makeDatabase(context.env)` once per request, then instantiates every repo against the result.
 
@@ -191,5 +196,6 @@ The layer split is unchanged; the repository pieces are absent.
 
 - `wrangler.jsonc` declares D1 bindings; keep them named `DB` to match the `Bindings` type.
 - No long-lived connections and no state that must outlive a request.
+- The clock reads the Unix epoch while modules load. Never call `new Date()` or `Date.now()` at module scope.
 - A `compatibility_date` of `2026-08-04` or later turns Node.js compatibility on. Do not add the `nodejs_compat` flag.
 - Apply D1 migrations with `pnpm db:migrate:local` and `pnpm db:migrate:remote`.
