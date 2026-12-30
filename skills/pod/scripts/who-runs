@@ -20,7 +20,7 @@ def orca(*args):
 def level_of(worker):
     shown = orca("worker-show", "--dispatch", worker["dispatchId"])
     settings = shown.get("settings", {})
-    level = settings.get("runtime") or settings.get("configured") or {}
+    level = {**(settings.get("configured") or {}), **(settings.get("runtime") or {})}
     place = worker.get("workspace", "").rsplit("/", 1)[-1]
 
     return place, level.get("model", "unknown"), level.get("effort", "none"), shown.get("activity", "").split(" on its ")[0]
