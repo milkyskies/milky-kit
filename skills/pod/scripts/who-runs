@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Lists the running workers with their model and effort. Ends with 1 when somebody is on high."""
+
+import json
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+
+def orca(*args):
+    command = ["orca", "orchestration", *args, "--environment", "local", "--json"]
+    done = subprocess.run(command, capture_output=True, text=True, timeout=60)
+
+    if done.returncode != 0:
+        sys.exit(f"who-runs: {done.stderr.strip() or done.stdout.strip()}")
+
+    return json.loads(done.stdout)["result"]
+
+
+def level_of(worker):
+    shown = orca("worker-show", "--dispatch", worker["dispatchId"])
+    settings = shown.get("settings", {})
+    level = settings.get("runtime") or settings.get("configured") or {}
+    place = worker.get("workspace", "").rsplit("/", 1)[-1]
+
+    return place, level.get("model", "unknown"), level.get("effort", "none"), shown.get("activity", "").split(" on its ")[0]
+
+
+workers = [
+    worker
+    for worker in orca("worker-list")["workers"]
+    if worker.get("outcome") == "in_progress" and worker.get("liveness") == "live"
+]
+
+with ThreadPoolExecutor(4) as pool:
+    rows = sorted(pool.map(level_of, workers))
+
+for place, model, effort, activity in rows:
+    print(f"{place:<20} {model:<22} {effort:<8} {activity}")
+
+high = [place for place, _, effort, _ in rows if effort in ("high", "xhigh", "max")]
+print(f"{len(rows)} running, {len(high)} on high")
+
+sys.exit(1 if high else 0)

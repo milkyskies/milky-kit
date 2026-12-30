@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Starts an Orca worker at the level that its kind of work needs. The kinds are explained in ../SKILL.md.
+set -euo pipefail
+
+usage() {
+  echo 'usage: start-worker <pattern|routine|easy|core|taste|review> [--high "<reason>"] <options of worker-start, without --agent, --model, --effort>' >&2
+  exit 64
+}
+
+[ $# -ge 1 ] || usage
+kind=$1
+shift
+
+case $kind in
+  pattern) model=sonnet effort=medium ;;
+  routine) model=sonnet effort=low ;;
+  easy) model=haiku effort= ;;
+  core | taste | review) model=opus effort=medium ;;
+  *) usage ;;
+esac
+
+if [ "${1:-}" = --high ]; then
+  [ -n "${2:-}" ] && [ "${2#--}" = "$2" ] || { echo 'start-worker: --high needs a reason' >&2; exit 64; }
+  [ "$model" = opus ] || { echo "start-worker: $kind does not run on high" >&2; exit 64; }
+  effort=high
+  echo "start-worker: high, because: $2" >&2
+  shift 2
+fi
+
+for option in "$@"; do
+  case $option in
+    --model | --model=* | --effort | --effort=* | --agent | --agent=*)
+      echo "start-worker: the kind sets the level, leave out $option" >&2
+      exit 64
+      ;;
+    --terminal | --terminal=*)
+      echo 'start-worker: a reused terminal keeps its old level. Start a new worker, or use worker-start for a follow-up of the same kind' >&2
+      exit 64
+      ;;
+  esac
+done
+
+cores=$(getconf _NPROCESSORS_ONLN)
+load=$(uptime | sed -E 's/.*load averages?: *([0-9]+).*/\1/')
+
+if [ "$load" -gt $((cores * ${POD_LOAD_PER_CORE:-5})) ]; then
+  echo "start-worker: the computer is overloaded (load $load on $cores cores). Start later" >&2
+  exit 75
+fi
+
+exec "${ORCA:-orca}" orchestration worker-start --environment local --agent claude --model "$model" ${effort:+--effort "$effort"} "$@"
